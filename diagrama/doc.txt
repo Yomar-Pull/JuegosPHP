@@ -1,0 +1,70 @@
+Documento funcional
+
+Este documento define la experiencia esperada, el alcance funcional y las reglas que deberá implementar el equipo de desarrollo para organizar actividades recreativas en la oficina. La primera versión debe permitir seleccionar un juego, formar equipos, registrar puntajes y anunciar al ganador de forma clara y trazable.
+Resumen ejecutivo 
+Mundialito de Canchitas (Proponer nombre) será una aplicación interna para organizar competencias recreativas entre colaboradores. El sistema gestionará una jornada desde la convocatoria de participantes hasta la publicación del resultado final.
+Los juegos iniciales serán billar, futbolín, juegos de mesa, arcade, nintendo y Jenga gigante. La selección podrá realizarse por votación o sorteo. Después se formarán equipos de tamaño variable, se habilitará un tablero de puntuación y, al finalizar, se mostrará al equipo o participante ganador.
+La prioridad de la primera versión es reducir la coordinación manual y ofrecer una fuente única de verdad para participantes, equipos, puntajes y resultados.
+Alcance del producto
+2.1. Incluido en la primera versión
+Catálogo administrable de juegos con estado disponible o no disponible.
+Creación de jornadas y acceso mediante enlace o código.
+Registro de participantes mediante nombre o apodo.
+Selección del juego por votación o sorteo.
+Creación manual o aleatoria de equipos.
+Equipos de uno, dos, tres, cuatro o más integrantes.
+Tablero de puntuación visible para los participantes.
+Finalización manual, cálculo del resultado y presentación del ganador.
+Historial básico de jornadas finalizadas.
+              2.2. Fuera del alcance inicial
+Aplicaciones móviles nativas.
+Premios físicos, monetarios o apuestas.
+Integración con sistemas de recursos humanos.
+Torneos complejos de varias semanas o llaves eliminatorias.
+Ranking anual avanzado y sistema de logros.
+Transmisión de video o integración con marcadores físicos.
+Automatización completa de reglas particulares de cada juego.
+
+
+
+Actores y permisos
+
+Rol
+Responsabilidad
+Acciones principales
+Organizador
+Configura y controla la jornada.
+Crear la jornada, habilitar juegos, abrir o cerrar la selección, gestionar equipos, corregir puntajes y finalizar.
+Participante
+Forma parte de la actividad.
+Unirse, votar, consultar equipos y marcador, y registrar puntos si tiene autorización.
+Espectador
+Consulta la actividad sin competir.
+Ver juego, equipos, marcador y resultado. Puede diferirse a una versión posterior.
+
+
+Indicadores de éxito
+Indicador
+Meta inicial
+Tiempo de organización
+Crear e iniciar una jornada en menos de cinco minutos.
+Herramientas externas
+Completar selección, equipos y marcador sin hojas de cálculo ni chats paralelos.
+Claridad del resultado
+Mostrar un ganador calculado a partir del marcador final.
+Trazabilidad
+Conservar el resultado y las correcciones relevantes de puntaje.
+
+
+Flujo propuesto
+
+El organizador crea una jornada y define los juegos disponibles.
+Los participantes ingresan mediante un enlace o código y registran su nombre o apodo.
+El organizador elige el método de selección: votación o sorteo.
+El sistema determina el juego y publica el resultado de la selección.
+El organizador forma los equipos manualmente o solicita una distribución aleatoria.
+El sistema valida que todas las personas estén asignadas y habilita el inicio.
+Durante la partida, los usuarios autorizados actualizan el tablero.
+El organizador finaliza la partida y el sistema bloquea el marcador.
+El sistema calcula el resultado, anuncia al ganador y guarda el historial.
+
