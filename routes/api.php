@@ -7,6 +7,7 @@ use App\Http\Controllers\JornadaController;
 use App\Http\Controllers\ParticipanteController;
 use App\Http\Controllers\VotoController;
 use App\Http\Controllers\EquipoController;
+use App\Http\Controllers\PuntajeController;
 Route::get('/juegos', [JuegoController::class, 'listarjuegos']);
 Route::post('/juegos', [JuegoController::class, 'crearJuego']);
 Route::get('/juegos/{id}', [JuegoController::class, 'verJuego']);
@@ -26,3 +27,5 @@ Route::post('/jornadas/{id}/sorteo', [JornadaController::class, 'sortearJuego'])
 Route::post('/jornadas/{id}/votacion', [JornadaController::class, 'elegirPorVotos']);
 Route::post('/jornadas/{id}/equipos', [EquipoController::class, 'crearEquipo']);
 Route::post('/equipos/{id}/participantes', [EquipoController::class, 'agregarParticipante']);
+
+Route::put('/equipos/{id}/puntaje', [PuntajeController::class, 'punto']);
