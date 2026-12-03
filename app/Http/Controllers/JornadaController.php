@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Jornada;
 use Illuminate\Support\Str;
+use App\Models\Juego;
 class JornadaController extends Controller
 {
     public function listarJornadas(){
@@ -20,5 +21,12 @@ class JornadaController extends Controller
     public function verJornada($id){
         return Jornada::findOrFail($id);
     }
+    public function sortearJuego($id){
+        $jornada = Jornada::findOrFail($id);
+        $juego = Juego::where('disponible', true)->inRandomOrder()->firstOrFail();
+        $jornada->juego_id = $juego->id;
+        $jornada->save();
 
+        return $juego;
+    }
 }
