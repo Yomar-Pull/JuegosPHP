@@ -34,4 +34,22 @@ class EquipoController extends Controller
         $equipo->participantes()->syncWithoutDetaching([$datos['participante_id']]);
         return $equipo->participantes;
     }
+    public function repartir($id){
+        $jornada = Jornada::findOrFail($id);
+        if ($jornada->estado === 'finalizada') {
+            return response()->json(['message' => 'Esta jornada ya terminó'], 422);
+        }
+        $equipos = Equipo::where('jornada_id', $jornada->id)->get();
+        if ($equipos->isEmpty()) {
+            return response()->json(['message' => 'Primero crea los equipos'], 422);
+        }
+        foreach ($equipos as $equipo) {
+            $equipo->participantes()->detach();
+        }
+        foreach ($jornada->participantes->shuffle () as $turno => $persona) {
+            $equipo = $equipos[$turno % $equipos->count()];
+            $equipo->participantes()->attach($persona->id);
+        }
+        return $equipos->load('participantes');
+    }
 }
