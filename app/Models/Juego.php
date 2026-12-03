@@ -10,7 +10,8 @@ class Juego extends Model
     protected $fillable = [
         "nombre",
         "descripcion",
-        "disponible"
+        "disponible",
+        "tipo"
     ];
     //para evitar 1 y 0, que diga true o false
     protected function casts(): array{

@@ -14,6 +14,7 @@ class JuegoController extends Controller
         'nombre' => 'required|string|max:255|unique:juegos,nombre',
         'descripcion' => 'nullable|string',
         'disponible' => 'boolean',
+        'tipo' => 'in:mesa,cartas,pelota,punteria,videojuego,destreza,otro'
         ]);
         return Juego::create($datos);
     }
