@@ -6,8 +6,26 @@ use App\Models\Jornada;
 use Illuminate\Support\Str;
 use App\Models\Juego;
 use App\Models\Voto;
+use App\Models\Equipo;
 class JornadaController extends Controller
 {
+    public function iniciar($id){
+        $jornada = Jornada::findOrFail($id);
+        if ($jornada->estado !== 'creada') {
+            return response()->json(['message' => 'Esta jornada ya empezó o terminó'], 422);
+        }
+        $inscritos = $jornada->participantes()->count();
+        $conEquipo = Equipo::where('jornada_id', $jornada->id)
+            ->withCount('participantes')
+            ->get()
+            ->sum('participantes_count');
+        if ($inscritos === 0 || $inscritos !== $conEquipo) {
+            return response()->json(['message' => 'Todos deben tener equipo'], 422);
+        }
+        $jornada->estado = 'en_juego';
+        $jornada->save();
+        return $jornada;
+    }
     public function listarJornadas(){
         return Jornada::all();
     }

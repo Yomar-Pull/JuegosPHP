@@ -36,3 +36,4 @@ Route::post('/jornadas/{id}/finalizar', [ResultadoController::class, 'finalizar'
 Route::get('/historial', [ResultadoController::class, 'historial']);
 
 Route::post('/jornadas/{id}/repartir', [EquipoController::class, 'repartir']);
+Route::post('/jornadas/{id}/iniciar', [JornadaController::class, 'iniciar']);
