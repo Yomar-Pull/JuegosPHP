@@ -19,7 +19,7 @@ class ParticipanteController extends Controller {
             ->where('participantes.nombre', $datos['nombre'])
             ->exists();
         if ($repetido) {
-            return response()->json(['message' => 'Ese nombre ya esta en el equipo'], 422);
+            return response()->json(['message' => 'Ese nombre ya está en la partida'], 422);
         }
         // Guarda a la persona
         $participante = Participante::create($datos);

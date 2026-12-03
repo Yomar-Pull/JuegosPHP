@@ -12,6 +12,12 @@ class EquipoController extends Controller
         $datos = $req->validate([
             'nombre' => 'required|string|max:25',
         ]);
+        $repetido = Equipo::where('jornada_id', $jornada->id)
+            ->where('nombre', $datos['nombre'])
+            ->exists();
+        if ($repetido) {
+            return response()->json(['message' => 'Ese equipo ya existe en la partida'], 422);
+        }
         $datos['jornada_id'] = $jornada->id;    
         return Equipo::create($datos);
     }
