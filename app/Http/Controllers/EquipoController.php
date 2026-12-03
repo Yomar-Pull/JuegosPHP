@@ -20,6 +20,17 @@ class EquipoController extends Controller
         $datos = $req->validate([
             'participante_id' => 'required|integer|exists:inscripciones,participante_id,jornada_id,' . $equipo->jornada_id,
         ]);
+        // Ya esta en otro equipo de esta jornada?
+        $otroEquipo = Equipo::where('jornada_id', $equipo->jornada_id)
+            ->where('id', '!=', $equipo->id)
+            ->whereHas('participantes', function ($consulta) use ($datos) {
+                $consulta->where('participantes.id', $datos['participante_id']);
+            })
+            ->exists();
+
+        if ($otroEquipo) {
+            return response()->json(['message' => 'Esta persona ya tiene equipo'], 422);
+        }
         $equipo->participantes()->syncWithoutDetaching([$datos['participante_id']]);
         return $equipo->participantes;
     }
