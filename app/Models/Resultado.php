@@ -12,4 +12,11 @@ class Resultado extends Model
         "resumen",
         
     ];
+    public function jornada(){
+        return $this->belongsTo(Jornada::class);
+    }
+
+    public function ganador(){
+        return $this->belongsTo(Equipo::class, 'equipo_ganador_id');
+    }
 }

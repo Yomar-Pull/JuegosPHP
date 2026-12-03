@@ -33,3 +33,4 @@ Route::put('/equipos/{id}/puntaje', [PuntajeController::class, 'punto']);
 Route::get('/jornadas/{id}/marcador', [PuntajeController::class, 'marcador']);
 
 Route::post('/jornadas/{id}/finalizar', [ResultadoController::class, 'finalizar']);
+Route::get('/historial', [ResultadoController::class, 'historial']);

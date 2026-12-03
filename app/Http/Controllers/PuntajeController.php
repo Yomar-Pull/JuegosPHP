@@ -10,6 +10,11 @@ class PuntajeController extends Controller
 {
     public function punto(Request $req, $id){
         $equipo = Equipo::findOrFail($id);
+        $jornada = Jornada::findOrFail($equipo->jornada_id);
+        // Si ya terminó, no deja cambiar los puntos
+        if ($jornada->estado === 'finalizada') {
+            return response()->json(['message' => 'Esta jornada ya terminó'], 422);
+        }
         $datos = $req->validate([
             'valor' => 'required|numeric|min:0|max:9999',
         ]);
