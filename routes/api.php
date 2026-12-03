@@ -25,3 +25,4 @@ Route::get('/jornadas/{id}/votos', [VotoController::class, 'contarVotos']);
 Route::post('/jornadas/{id}/sorteo', [JornadaController::class, 'sortearJuego']);
 Route::post('/jornadas/{id}/votacion', [JornadaController::class, 'elegirPorVotos']);
 Route::post('/jornadas/{id}/equipos', [EquipoController::class, 'crearEquipo']);
+Route::post('/equipos/{id}/participantes', [EquipoController::class, 'agregarParticipante']);

@@ -10,4 +10,7 @@ class Equipo extends Model
         "jornada_id",
         "nombre",
     ];
+    public function participantes(){
+        return $this->belongsToMany(Participante::class);
+    }
 }
