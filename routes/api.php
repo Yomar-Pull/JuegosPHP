@@ -16,3 +16,5 @@ Route::post('/jornadas', [JornadaController::class, 'crearJornada']);
 Route::get('/jornadas/{id}', [JornadaController::class, 'verJornada']);
 
 Route::post('/jornadas/{codigo}/unirse', [ParticipanteController::class, 'unirse']);
+
+Route::get('/jornadas/{id}/participantes', [ParticipanteController::class, 'listarParticipantes']);

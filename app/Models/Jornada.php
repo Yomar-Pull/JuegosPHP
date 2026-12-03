@@ -14,4 +14,8 @@ class Jornada extends Model
         "metodo_seleccion",
         "juego_id"
     ];
+    public function participantes(){
+        //una jornada tiene muchos participantes, y la tabla inscripciones dice cuáles
+        return $this->belongsToMany(Participante::class, 'inscripciones');
+    }
 }
