@@ -12,8 +12,8 @@ class ResultadoController extends Controller
     public function finalizar($id){
         $jornada = Jornada::findOrFail($id);
 
-        if ($jornada->estado === 'finalizada') {
-            return response()->json(['message' => 'Esta jornada ya terminó'], 422);
+        if ($jornada->estado === 'en_juego') {
+            return response()->json(['message' => 'Esta partida se esta jugando'], 422);
         }
         $equipos = Equipo::where('jornada_id', $jornada->id)->pluck('id');
         $puntajes = Puntaje::whereIn('equipo_id', $equipos)->get();
