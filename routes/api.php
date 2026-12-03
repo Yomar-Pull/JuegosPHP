@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\JuegoController;
 use App\Http\Controllers\JornadaController;
 use App\Http\Controllers\ParticipanteController;
+use App\Http\Controllers\VotoController;
 Route::get('/juegos', [JuegoController::class, 'listarjuegos']);
 Route::post('/juegos', [JuegoController::class, 'crearJuego']);
 Route::get('/juegos/{id}', [JuegoController::class, 'verJuego']);
@@ -18,3 +19,5 @@ Route::get('/jornadas/{id}', [JornadaController::class, 'verJornada']);
 Route::post('/jornadas/{codigo}/unirse', [ParticipanteController::class, 'unirse']);
 
 Route::get('/jornadas/{id}/participantes', [ParticipanteController::class, 'listarParticipantes']);
+
+Route::post('/jornadas/{id}/votos', [VotoController::class, 'votar']);

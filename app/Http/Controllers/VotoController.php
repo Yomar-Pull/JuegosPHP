@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Jornada;
+use App\Models\Voto;
+class VotoController extends Controller{
+    public function votar(Request $req, $id){
+    //Busca la jornada
+    $jornada = Jornada::findOrFail($id);
+    $datos = $req->validate([
+        'participante_id' => 'required|integer|exists:inscripciones,participante_id,jornada_id,' . $jornada->id,
+        'juego_id' => 'required|integer|exists:juegos,id,disponible,1',
+    ]);
+    $datos['jornada_id'] = $jornada->id;
+    return Voto::create($datos);
+    }
+}
