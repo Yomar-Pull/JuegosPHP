@@ -8,6 +8,7 @@ use App\Http\Controllers\ParticipanteController;
 use App\Http\Controllers\VotoController;
 use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\PuntajeController;
+use App\Http\Controllers\ResultadoController;
 Route::get('/juegos', [JuegoController::class, 'listarjuegos']);
 Route::post('/juegos', [JuegoController::class, 'crearJuego']);
 Route::get('/juegos/{id}', [JuegoController::class, 'verJuego']);
@@ -30,3 +31,5 @@ Route::post('/equipos/{id}/participantes', [EquipoController::class, 'agregarPar
 
 Route::put('/equipos/{id}/puntaje', [PuntajeController::class, 'punto']);
 Route::get('/jornadas/{id}/marcador', [PuntajeController::class, 'marcador']);
+
+Route::post('/jornadas/{id}/finalizar', [ResultadoController::class, 'finalizar']);
