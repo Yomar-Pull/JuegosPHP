@@ -42,8 +42,8 @@ class EquipoController extends Controller
     }
     public function repartir($id){
         $jornada = Jornada::findOrFail($id);
-        if ($jornada->estado === 'finalizada') {
-            return response()->json(['message' => 'Esta jornada ya terminó'], 422);
+        if ($jornada->estado !== 'creada') {
+            return response()->json(['message' => 'Esta jornada ya empezo o terminó'], 422);
         }
         $equipos = Equipo::where('jornada_id', $jornada->id)->get();
         if ($equipos->isEmpty()) {
