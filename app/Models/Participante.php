@@ -8,5 +8,6 @@ class Participante extends Model
 {
     protected $fillable = [
         "nombre",
+        "personaje",
     ];
 }

@@ -11,6 +11,7 @@ class ParticipanteController extends Controller {
         //Revisa el nombre
         $datos = $req->validate([
             'nombre' => 'required|string|max:255',
+            'personaje' => 'sometimes|required|in:normal,gorra,lentes,corona,audifonos,bandana',
         ]);
         //Busca la jornada
         $jornada = Jornada::where('codigo_acceso', $codigo)->firstOrFail();

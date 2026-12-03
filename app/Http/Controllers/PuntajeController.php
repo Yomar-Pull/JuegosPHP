@@ -25,6 +25,6 @@ class PuntajeController extends Controller
     }
     public function marcador($id){
         $jornada = Jornada::findOrFail($id);
-        return Equipo::where('jornada_id', $jornada->id)->with('puntaje')->get();
+        return Equipo::where('jornada_id', $jornada->id)->with('puntaje', 'participantes')->get();
     }
 }
