@@ -22,3 +22,4 @@ Route::post('/jornadas/{id}/votos', [VotoController::class, 'votar']);
 Route::get('/jornadas/{id}/votos', [VotoController::class, 'contarVotos']);
 
 Route::post('/jornadas/{id}/sorteo', [JornadaController::class, 'sortearJuego']);
+Route::post('/jornadas/{id}/votacion', [JornadaController::class, 'elegirPorVotos']);
