@@ -15,9 +15,8 @@ Route::patch('/juegos/{id}/disponible', [JuegoController::class, 'cambiarDisponi
 Route::get('/jornadas', [JornadaController::class, 'listarJornadas']);
 Route::post('/jornadas', [JornadaController::class, 'crearJornada']);
 Route::get('/jornadas/{id}', [JornadaController::class, 'verJornada']);
-
 Route::post('/jornadas/{codigo}/unirse', [ParticipanteController::class, 'unirse']);
-
 Route::get('/jornadas/{id}/participantes', [ParticipanteController::class, 'listarParticipantes']);
 
 Route::post('/jornadas/{id}/votos', [VotoController::class, 'votar']);
+Route::get('/jornadas/{id}/votos', [VotoController::class, 'contarVotos']);
