@@ -13,4 +13,7 @@ class Equipo extends Model
     public function participantes(){
         return $this->belongsToMany(Participante::class);
     }
+    public function puntaje(){
+        return $this->hasOne(Puntaje::class);
+    }
 }

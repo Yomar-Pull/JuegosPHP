@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Equipo;
 use App\Models\Puntaje;
+use App\Models\Jornada;
 class PuntajeController extends Controller
 {
     public function punto(Request $req, $id){
@@ -16,5 +17,9 @@ class PuntajeController extends Controller
             ['equipo_id' => $equipo->id],
             ['valor' => $datos['valor']]
         );
+    }
+    public function marcador($id){
+        $jornada = Jornada::findOrFail($id);
+        return Equipo::where('jornada_id', $jornada->id)->with('puntaje')->get();
     }
 }

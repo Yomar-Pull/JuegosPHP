@@ -29,3 +29,4 @@ Route::post('/jornadas/{id}/equipos', [EquipoController::class, 'crearEquipo']);
 Route::post('/equipos/{id}/participantes', [EquipoController::class, 'agregarParticipante']);
 
 Route::put('/equipos/{id}/puntaje', [PuntajeController::class, 'punto']);
+Route::get('/jornadas/{id}/marcador', [PuntajeController::class, 'marcador']);
