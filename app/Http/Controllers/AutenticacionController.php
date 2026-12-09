@@ -2,17 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RegistrarUsuarioRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class AutenticacionController extends Controller
 {
-    public function registrarUsuario(Request $req){
-        $datos = $req->validate([
-        'username' => 'required|string|max:255|unique:users,username',
-        'password' => 'required|min:6',
-        ]);
+    public function registrarUsuario(RegistrarUsuarioRequest $req){
+        $datos = $req->validated();
         $user =User::create($datos);
         $llave = $user->createToken('front')->plainTextToken;
         return response()->json(['user' => $user, 'token' => $llave], 201);
