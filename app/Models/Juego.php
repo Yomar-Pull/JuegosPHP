@@ -13,10 +13,5 @@ class Juego extends Model
         "disponible",
         "tipo"
     ];
-    //para evitar 1 y 0, que diga true o false
-    protected function casts(): array{
-        return [
-            'disponible' => 'boolean',
-        ];
-    }
+    
 }
