@@ -9,11 +9,17 @@ use App\Http\Controllers\VotoController;
 use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\PuntajeController;
 use App\Http\Controllers\ResultadoController;
-Route::get('/juegos', [JuegoController::class, 'listarjuegos']);
-Route::post('/juegos', [JuegoController::class, 'crearJuego']);
-Route::get('/juegos/{id}', [JuegoController::class, 'verJuego']);
-Route::patch('/juegos/{id}/disponible', [JuegoController::class, 'cambiarDisponible']);
 
+// Route::get('/juegos', [JuegoController::class, 'listarjuegos']);
+// Route::post('/juegos', [JuegoController::class, 'crearJuego']);
+// Route::get('/juegos/{id}', [JuegoController::class, 'verJuego']);
+// Route::patch('/juegos/{id}/disponible', [JuegoController::class, 'cambiarDisponible']);
+Route::prefix('juegos')->controller(JuegoController::class)->group(function(){
+    Route::get ('/', 'listarJuegos');
+    Route::post ('/', 'crearJuego');
+    Route::get ('/{id}', 'verJuego');
+    Route::patch ('/{id}/disponible', 'cambiarDisponible');
+});
 
 Route::get('/jornadas', [JornadaController::class, 'listarJornadas']);
 Route::post('/jornadas', [JornadaController::class, 'crearJornada']);

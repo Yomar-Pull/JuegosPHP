@@ -2,27 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CrearJuegoRequest;
 use Illuminate\Http\Request;
 use App\Models\Juego;
+use App\Traits\ApiResponse;
+
 class JuegoController extends Controller
 {
+    use ApiResponse;
     public function listarjuegos(){
         return Juego::all();
     }
-    public function crearJuego(Request $req){
-        $datos = $req->validate([
-        'nombre' => 'required|string|max:255|unique:juegos,nombre',
-        'descripcion' => 'nullable|string',
-        'disponible' => 'boolean',
-        'tipo' => 'in:mesa,cartas,pelota,punteria,videojuego,destreza,otro'
-        ]);
-        return Juego::create($datos);
+    public function crearJuego(CrearJuegoRequest $req){
+        $datos = $req->validated();
+        $juego = Juego::create($datos);
+        return $this->successResponse($juego, 'Juego creado exitosamente', 201);
     }
-    public function verJuego($id){
-        return Juego::findOrFail($id);
+    public function verJuego(Request $req){
+        $idJuego = $req -> route('id');
+        return Juego::findOrFail($idJuego);
     }
-    public function cambiarDisponible(Request $req, $id){
-        $juego = Juego::findOrFail($id);
+    public function cambiarDisponible(Request $req){
+        $idJuego = $req -> route('id');
+        $juego = Juego::findOrFail($idJuego);
         $juego->disponible = !$juego->disponible;
         $juego->save();
 

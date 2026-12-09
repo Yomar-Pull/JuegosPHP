@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Equipo;
 use App\Models\Jornada;
+use App\Traits\ApiResponse;
+
 class EquipoController extends Controller
 {
-    public function crearEquipo(Request $req, $id){
-        $jornada = Jornada::findOrFail($id);
+    use ApiResponse;
+    public function crearEquipo(Request $req){
+        $idJornada = $req -> route('id');
+        $jornada = Jornada::findOrFail($idJornada);
         $datos = $req->validate([
             'nombre' => 'required|string|max:25',
         ]);
@@ -16,12 +20,15 @@ class EquipoController extends Controller
             ->where('nombre', $datos['nombre'])
             ->exists();
         if ($repetido) {
-            return response()->json(['message' => 'Ese equipo ya existe en la partida'], 422);
+            return $this->errorResponse("Ese equipo ya existe en la partida", 422);
         }
         $datos['jornada_id'] = $jornada->id;    
-        return Equipo::create($datos);
+        $equipoCreado=Equipo::create($datos);
+        return $this->successResponse($equipoCreado, "Equipo creado correctamente",201);
     }
-    public function agregarParticipante(Request $req, $id){
+
+    public function agregarParticipante(Request $req){
+        $id = $req -> route('id');
         $equipo = Equipo::findOrFail($id);
         $datos = $req->validate([
             'participante_id' => 'required|integer|exists:inscripciones,participante_id,jornada_id,' . $equipo->jornada_id,
@@ -35,19 +42,22 @@ class EquipoController extends Controller
             ->exists();
 
         if ($otroEquipo) {
-            return response()->json(['message' => 'Esta persona ya tiene equipo'], 422);
+            return $this->errorResponse("Esta persona ya tiene equipo", 422);
         }
         $equipo->participantes()->syncWithoutDetaching([$datos['participante_id']]);
-        return $equipo->participantes;
+        $agregado= $equipo->participantes;
+        return $this->successResponse($agregado,"Participante agregado",200);
     }
-    public function repartir($id){
-        $jornada = Jornada::findOrFail($id);
+
+    public function repartir(Request $req){
+        $idJornada = $req -> route('id');
+        $jornada = Jornada::findOrFail($idJornada);
         if ($jornada->estado !== 'creada') {
-            return response()->json(['message' => 'Esta jornada ya empezo o terminó'], 422);
+            return $this->errorResponse("Esta jornada ya empezo o terminó", 422);
         }
         $equipos = Equipo::where('jornada_id', $jornada->id)->get();
         if ($equipos->isEmpty()) {
-            return response()->json(['message' => 'Primero crea los equipos'], 422);
+            return $this->errorResponse("Primero crea los equipos", 422);
         }
         foreach ($equipos as $equipo) {
             $equipo->participantes()->detach();
@@ -56,6 +66,7 @@ class EquipoController extends Controller
             $equipo = $equipos[$turno % $equipos->count()];
             $equipo->participantes()->attach($persona->id);
         }
-        return $equipos->load('participantes');
+        $equiposrepartidos= $equipos->load('participantes');
+        return $this->successResponse($equiposrepartidos, "Equipos repartidos",200);
     }
 }

@@ -7,19 +7,23 @@ use App\Models\Equipo;
 use App\Models\Jornada;
 use App\Models\Puntaje;
 use App\Models\Resultado;
+use App\Traits\ApiResponse;
+
 class ResultadoController extends Controller
 {
-    public function finalizar($id){
-        $jornada = Jornada::findOrFail($id);
+    Use ApiResponse;
+    public function finalizar(Request $req){
+        $idJornada = $req->route('id');
+        $jornada = Jornada::findOrFail($idJornada);
 
-        if ($jornada->estado === 'en_juego') {
-            return response()->json(['message' => 'Esta partida se esta jugando'], 422);
+        if ($jornada->estado !== 'en_juego') {
+            return $this->errorResponse('Esta partida se esta jugando', 422);
         }
         $equipos = Equipo::where('jornada_id', $jornada->id)->pluck('id');
         $puntajes = Puntaje::whereIn('equipo_id', $equipos)->get();
 
         if ($puntajes->isEmpty()) {
-            return response()->json(['message' => 'Todavía no hay puntos'], 422);
+            return $this->errorResponse('Todavía no hay puntos', 422);
             }
         $ganadores = $puntajes->where('valor', $puntajes->max('valor'));
         $ganador = null;
