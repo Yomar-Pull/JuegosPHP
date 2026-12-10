@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UnirseParticipanteRequest;
 use Illuminate\Http\Request;
 use App\Models\Inscripcion;
 use App\Models\Jornada;
@@ -10,12 +11,9 @@ use App\Traits\ApiResponse;
 
 class ParticipanteController extends Controller {
     use ApiResponse;
-    public function unirse(Request $req){
+    public function unirse(UnirseParticipanteRequest $req){
         $codigoAcceso = $req->route('codigo');
-        $datos = $req->validate([
-            'nombre' => 'required|string|max:255',
-            'personaje' => 'sometimes|required|in:normal,gorra,lentes,corona,audifonos,bandana',
-        ]);
+        $datos = $req->validated();
         //Busca la jornada
         $jornada = Jornada::where('codigo_acceso', $codigoAcceso)->firstOrFail();
         if ($jornada->estado !== 'creada') {

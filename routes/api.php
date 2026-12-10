@@ -20,9 +20,9 @@ Route::prefix('juegos')->controller(JuegoController::class)->group(function(){
 
 Route::prefix('jornadas')->controller(JornadaController::class)->group(function(){
     Route::get('/', 'listarJornadas');
-    Route::post('/',  'crearJornada');
+    Route::post('/',  'crearJornada')->middleware('auth:sanctum');
     Route::get('/{id}', 'verJornada');
-    Route::post('/{id}/iniciar', 'iniciar');
+    Route::post('/{id}/iniciar', 'iniciar')->middleware('auth:sanctum');
     Route::post('/{id}/votacion', 'elegirPorVotos');
     Route::post('/{id}/sorteo', 'sortearJuego');
 });
