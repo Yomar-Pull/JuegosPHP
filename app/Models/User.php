@@ -20,5 +20,8 @@ class User extends Authenticable
             'password' => 'hashed',
         ];
     }
+    public function participantes(){
+        return $this->hasMany(Participante::class);
+    }
 
 }
