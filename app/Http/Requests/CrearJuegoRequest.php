@@ -14,6 +14,8 @@ class CrearJuegoRequest extends ApiFormRequest{
     {
         return [
             'nombre.required' => 'El nombre es obligatorio',
+            'nombre.unique' => 'Ya existe un juego con ese nombre',
+            'tipo.in' => 'Este tipo de juego no existe',
         ];
     }
 }

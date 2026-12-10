@@ -2,37 +2,45 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\IniciarSesionRequest;
 use App\Http\Requests\RegistrarUsuarioRequest;
 use App\Models\User;
+use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class AutenticacionController extends Controller
 {
+    use ApiResponse;
     public function registrarUsuario(RegistrarUsuarioRequest $req){
         $datos = $req->validated();
         $user =User::create($datos);
         $llave = $user->createToken('front')->plainTextToken;
-        return response()->json(['user' => $user, 'token' => $llave], 201);
+        return $this->successResponse(['user' => $user, 'token' => $llave],"Usuario registrado", 201);
     }
-    public function iniciarSesion(Request $req){
-         $datos = $req->validate([
-        'username' => 'required|string|max:255',
-        'password' => 'required',
-        ]);
+
+    public function iniciarSesion(IniciarSesionRequest $req){
+        $datos = $req->validated();
         $user = User::where('username', $datos['username'])->first();
         if(!$user){
-            return response()->json(['message' => 'Usuario o Password incorrecto'], 401);
+            return $this->errorResponse('Usuario o Password incorrecto', 401);
         }
         $pass = Hash::check($datos['password'], $user['password']);
         if(!$pass){
-            return response()->json(['message' => 'Usuario o Password incorrecto'], 401);
+            return $this->errorResponse('Usuario o Password incorrecto', 401);
         }else{
             $llave = $user->createToken('front')->plainTextToken;
-            return response()->json(['message' => ' Usuario y Password Valido','token' => $llave], 200);
+            return $this->successResponse(['token' => $llave, 'user'=>$user], " Usuario y Password Valido", 200);
         }
     }
+
     public function cerrarSesion(Request $req){
-        
+        $user = $req->user();
+        $user->currentAccessToken()->delete();
+        return $this->successResponse($user,  "Sesion cerrada exitosamente", 200);
+    }
+    public function whoami(Request $req){
+        $user= $req->user();
+        return $this->successResponse($user, "usuario identificado", 200);
     }
 }

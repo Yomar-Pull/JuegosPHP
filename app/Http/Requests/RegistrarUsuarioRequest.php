@@ -11,8 +11,10 @@ class RegistrarUsuarioRequest extends ApiFormRequest{
     public function messages()
     {
         return [
-            'nombre.required' => 'El nombre es obligatorio',
-            'password.required' => 'La contrasenia es obligatorio',
+            'username.required' => 'El username  es obligatorio',
+            'password.required' => 'La contrasenia es obligatoria',
+            'username.unique' => 'El username ya esta ocupado',
+            'password.min' => 'La contrasenia debe ser de minimo 6 caracteres',
         ];
     }
 }

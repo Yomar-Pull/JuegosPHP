@@ -15,7 +15,7 @@ abstract class ApiFormRequest extends FormRequest
     {
         throw new HttpResponseException(
             $this->errorResponse(
-                'Error de validacion',
+                $validator->errors()->first(),
                 422,
                 $validator->errors()->toArray()
             )
