@@ -19,7 +19,7 @@ class ResultadoController extends Controller
                     return $this->errorResponse('Usuario no puede organizar', 403);
                 }
         if ($jornada->estado !== 'en_juego') {
-            return $this->errorResponse('Esta partida se esta jugando', 422);
+            return $this->errorResponse('Esta partida no se esta jugando', 422);
         }
         $equipos = Equipo::where('jornada_id', $jornada->id)->pluck('id');
         $puntajes = Puntaje::whereIn('equipo_id', $equipos)->get();

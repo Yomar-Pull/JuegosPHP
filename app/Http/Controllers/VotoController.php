@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\votarRequest;
 use Illuminate\Http\Request;
 use App\Models\Jornada;
 use App\Models\Voto;
@@ -9,14 +10,11 @@ use App\Traits\ApiResponse;
 
 class VotoController extends Controller{
     Use ApiResponse;
-    public function votar(Request $req){
+    public function votar(votarRequest $req){
         //Busca la jornada
         $idJornada = $req->route('id');
         $jornada = Jornada::findOrFail($idJornada);
-        $datos = $req->validate([
-            'participante_id' => 'required|integer|exists:inscripciones,participante_id,jornada_id,' . $jornada->id,
-            'juego_id' => 'required|integer|exists:juegos,id,disponible,1',
-        ]);
+        $datos = $req->validated();
         $yaVoto = Voto::where('jornada_id', $jornada->id)
         ->where('participante_id', $datos['participante_id'])
         ->exists();
