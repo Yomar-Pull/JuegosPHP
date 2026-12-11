@@ -13,6 +13,9 @@ class EquipoController extends Controller
     public function crearEquipo(Request $req){
         $idJornada = $req -> route('id');
         $jornada = Jornada::findOrFail($idJornada);
+        if(!$req->user()->can('organizar', $jornada)){
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
         $datos = $req->validate([
             'nombre' => 'required|string|max:25',
         ]);
@@ -52,6 +55,9 @@ class EquipoController extends Controller
     public function repartir(Request $req){
         $idJornada = $req -> route('id');
         $jornada = Jornada::findOrFail($idJornada);
+        if(!$req->user()->can('organizar', $jornada)){
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
         if ($jornada->estado !== 'creada') {
             return $this->errorResponse("Esta jornada ya empezo o terminó", 422);
         }

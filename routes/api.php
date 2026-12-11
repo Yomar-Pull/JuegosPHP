@@ -23,8 +23,8 @@ Route::prefix('jornadas')->controller(JornadaController::class)->group(function(
     Route::post('/',  'crearJornada')->middleware('auth:sanctum');
     Route::get('/{id}', 'verJornada');
     Route::post('/{id}/iniciar', 'iniciar')->middleware('auth:sanctum');
-    Route::post('/{id}/votacion', 'elegirPorVotos');
-    Route::post('/{id}/sorteo', 'sortearJuego');
+    Route::post('/{id}/votacion', 'elegirPorVotos')->middleware('auth:sanctum');
+    Route::post('/{id}/sorteo', 'sortearJuego')->middleware('auth:sanctum');
 });
 
 Route::prefix('jornadas')->controller(ParticipanteController::class)->group(function(){
@@ -34,12 +34,12 @@ Route::prefix('jornadas')->controller(ParticipanteController::class)->group(func
 
 Route::prefix('jornadas')->controller(VotoController::class)->group(function(){
     Route::post('/{id}/votos', 'votar');
-    Route::get('/{id}/votos', 'contarVotos'); 
+    Route::get('/{id}/votacion', 'contarVotos'); 
 });
 
 Route::prefix('')->controller(EquipoController::class)->group(function(){
-    Route::post('/jornadas/{id}/equipos', 'crearEquipo');
-    Route::post('/jornadas/{id}/repartir',  'repartir');
+    Route::post('/jornadas/{id}/equipos', 'crearEquipo')->middleware('auth:sanctum');
+    Route::post('/jornadas/{id}/repartir',  'repartir')->middleware('auth:sanctum');
     Route::post('/equipos/{id}/participantes', 'agregarParticipante');
 });
 
@@ -49,7 +49,7 @@ Route::prefix('')->controller(PuntajeController::class)->group(function(){
 });
 
 Route::prefix('')->controller(ResultadoController::class)->group(function(){
-    Route::post('/jornadas/{id}/finalizar',  'finalizar');
+    Route::post('/jornadas/{id}/finalizar',  'finalizar')->middleware('auth:sanctum');
     Route::get('/historial', 'historial');
 });
 

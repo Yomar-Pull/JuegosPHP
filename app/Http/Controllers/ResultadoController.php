@@ -15,7 +15,9 @@ class ResultadoController extends Controller
     public function finalizar(Request $req){
         $idJornada = $req->route('id');
         $jornada = Jornada::findOrFail($idJornada);
-
+        if(!$req->user()->can('organizar', $jornada)){
+                    return $this->errorResponse('Usuario no puede organizar', 403);
+                }
         if ($jornada->estado !== 'en_juego') {
             return $this->errorResponse('Esta partida se esta jugando', 422);
         }

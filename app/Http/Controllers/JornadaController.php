@@ -75,6 +75,9 @@ class JornadaController extends Controller
     public function sortearJuego(Request $req){
         $idJornada = $req->route('id');
         $jornada = Jornada::findOrFail($idJornada);
+        if(!$req->user()->can('organizar', $jornada)){
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
         $juego = Juego::where('disponible', true)->inRandomOrder()->firstOrFail();
         $jornada->juego_id = $juego->id;
         $jornada->save();
@@ -85,6 +88,9 @@ class JornadaController extends Controller
     public function elegirPorVotos(Request $req){
         $idJornada = $req->route('id');
         $jornada = Jornada::findOrFail($idJornada);
+        if(!$req->user()->can('organizar', $jornada)){
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
         // Busca el juego con más votos (o los empatados)
         $ganadores = Voto::where('jornada_id', $jornada->id)->get()->mode('juego_id');
         if ($ganadores === null) {
