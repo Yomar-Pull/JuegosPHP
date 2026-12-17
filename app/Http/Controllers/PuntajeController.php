@@ -92,15 +92,18 @@ class PuntajeController extends Controller
     public function marcarBola(Request $req){
         $bola = Bola::findOrFail($req->route('id'));
         $jornada = Jornada::findOrFail($bola->jornada_id);
-        if ($jornada->estado !== 'en_juego') {
-            return $this->errorResponse('Solo se puede marcar mientras se juega', 422);
-        }
         $datos = $req->validate([
             'perdida' => 'required|boolean',
             // Bola 8: quien mete la 8 dice de qué equipo es
             'equipo_id' => 'nullable|integer',
         ]);
         $perdida = (bool) $datos['perdida'];
+        $esLaOcho = $jornada->esBola8() && $bola->numero === Bola::OCHO;
+        // Meter la 8 termina la partida. Si se marcó por error, devolverla la abre otra vez.
+        $reabre = $jornada->estado === 'finalizada' && $esLaOcho && $bola->perdida && !$perdida;
+        if ($jornada->estado !== 'en_juego' && !$reabre) {
+            return $this->errorResponse('Solo se puede marcar mientras se juega', 422);
+        }
         if ($perdida && !$req->user()->can('puntuar', $jornada)) {
             return $this->errorResponse('No puedes anotar en esta partida', 403);
         }
@@ -108,7 +111,6 @@ class PuntajeController extends Controller
             return $this->errorResponse('Solo quien organiza puede corregir una bola', 403);
         }
         // Bola 8: la 8 solo entra cuando el equipo ya metió todas las suyas, y ese equipo gana
-        $esLaOcho = $jornada->esBola8() && $bola->numero === Bola::OCHO;
         $equipo = $esLaOcho && $perdida ? $jornada->equipos()->find($datos['equipo_id'] ?? null) : null;
         if ($esLaOcho && $perdida && !$equipo) {
             return $this->errorResponse('Falta decir qué equipo metió la 8', 422);
@@ -116,7 +118,7 @@ class PuntajeController extends Controller
         if ($equipo?->bolas()->where('perdida', false)->exists()) {
             return $this->errorResponse('La 8 va al final: primero hay que meter todas las bolas del equipo', 422);
         }
-        return DB::transaction(function () use ($bola, $perdida, $req, $jornada, $esLaOcho, $equipo) {
+        return DB::transaction(function () use ($bola, $perdida, $req, $jornada, $esLaOcho, $equipo, $reabre) {
             // Se vuelve a leer bloqueada: si dos personas marcan la misma bola a la vez, la segunda ve el cambio
             $bola = Bola::lockForUpdate()->findOrFail($bola->id);
             if ($bola->perdida === $perdida) {
@@ -129,6 +131,9 @@ class PuntajeController extends Controller
                 'user_id' => $req->user()->id,
                 'perdida' => $perdida,
             ]);
+            if ($reabre) {
+                $jornada->reabrir();
+            }
             Bola::recontar($jornada);
             if ($equipo) {
                 $jornada->terminar();

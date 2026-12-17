@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Bola;
 use App\Models\Jornada;
+use App\Models\Resultado;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -89,6 +90,46 @@ class BillarTest extends TestCase
         $this->assertDatabaseHas('resultados', ['jornada_id' => $jornada->id, 'equipo_ganador_id' => $lisas->id]);
         $this->assertEquals(8, $lisas->puntaje()->first()->valor);
         $this->assertEquals(0, $rayadas->puntaje()->first()->valor);
+    }
+
+    public function test_devolver_la_8_abre_otra_vez_la_partida(): void
+    {
+        $jornada = $this->billar(2, ['modo_billar' => 'bola8']);
+        $this->iniciar($jornada);
+        [$lisas, $rayadas] = $jornada->equipos()->orderBy('id')->get();
+        $ocho = Bola::where('jornada_id', $jornada->id)->where('numero', 8)->first();
+        foreach ([...$lisas->bolas()->get(), ...$rayadas->bolas()->get()] as $bola) {
+            $this->marcar($bola, true)->assertOk();
+        }
+        $this->marcar($ocho, true, $lisas->id)->assertOk();
+
+        // Solo quien organiza, y solo la 8: las demás bolas ya no se tocan
+        $this->actingAs($this->usuario())->patchJson("/api/bolas/{$ocho->id}", ['perdida' => false])->assertForbidden();
+        $this->marcar($lisas->bolas()->where('numero', 1)->first(), false)->assertStatus(422);
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+
+        $this->marcar($ocho, false)->assertOk();
+        $this->assertSame('en_juego', $jornada->fresh()->estado);
+        $this->assertNull($ocho->fresh()->equipo_id);
+        $this->assertDatabaseMissing('resultados', ['jornada_id' => $jornada->id]);
+        $this->assertEquals(7, $lisas->puntaje()->first()->valor);
+        $this->assertFalse((bool) $lisas->puntaje()->first()->bloqueado);
+
+        // Ahora la mete el otro equipo: queda un solo resultado, con el ganador nuevo
+        $this->marcar($ocho, true, $rayadas->id)->assertOk();
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+        $this->assertSame([$rayadas->id], Resultado::where('jornada_id', $jornada->id)->pluck('equipo_ganador_id')->all());
+    }
+
+    public function test_si_se_termino_sin_la_8_no_se_abre_otra_vez(): void
+    {
+        $jornada = $this->billar(2, ['modo_billar' => 'bola8']);
+        $this->iniciar($jornada);
+        $ocho = Bola::where('jornada_id', $jornada->id)->where('numero', 8)->first();
+        $jornada->fresh()->terminar();
+
+        $this->marcar($ocho, false)->assertStatus(422);
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
     }
 
     public function test_bola_8_solo_entre_dos_equipos(): void

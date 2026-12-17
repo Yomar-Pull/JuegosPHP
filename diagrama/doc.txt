@@ -95,4 +95,5 @@ Billar
 Todos contra todos: de 2 a 15 equipos. Cada equipo protege un grupo de bolas y su puntaje son las que le quedan.
 Si las 15 bolas no se reparten parejo, el organizador elige si las que sobran no se usan o se reparten.
 Bola 8: solo 2 equipos, lisas (1 a 7) y rayadas (9 a 15). La 8 va al final y el equipo que la mete gana.
+Si la 8 se marcó por error, el organizador la devuelve a la mesa: se borra el resultado y la jornada se abre otra vez.
 Solo el organizador puede devolver a la mesa una bola marcada por error.

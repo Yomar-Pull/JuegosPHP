@@ -58,7 +58,7 @@ class Jornada extends Model
             'equipo_ganador_id' => $ganadores->count() === 1 ? $ganadores->first()->equipo_id : null,
         ]);
     }
-    // Vuelve a abrir una jornada terminada, porque al corregir un partido falta jugar algo. El resultado se guarda al terminar otra vez.
+    // Vuelve a abrir una jornada terminada, porque al corregir un partido o devolver la 8 falta jugar algo. El resultado se guarda al terminar otra vez.
     public function reabrir(){
         $this->resultado()->delete();
         Puntaje::whereIn('equipo_id', $this->equipos()->pluck('id'))->update(['bloqueado' => false]);
