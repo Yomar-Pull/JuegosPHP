@@ -11,5 +11,6 @@ class Inscripcion extends Model
         "jornada_id",
         "participante_id",
         "rol",
+        "puede_puntuar"
     ];
 }

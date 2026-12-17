@@ -30,6 +30,7 @@ Route::prefix('jornadas')->controller(JornadaController::class)->group(function(
 Route::prefix('jornadas')->controller(ParticipanteController::class)->group(function(){
     Route::post('/{codigo}/unirse', 'unirse');
     Route::get('/{id}/participantes', 'listarParticipantes');
+    
 });
 
 Route::prefix('jornadas')->controller(VotoController::class)->group(function(){
@@ -44,8 +45,9 @@ Route::prefix('')->controller(EquipoController::class)->group(function(){
 });
 
 Route::prefix('')->controller(PuntajeController::class)->group(function(){
-    Route::put('/equipos/{id}/puntaje',  'punto');
+    Route::put('/equipos/{id}/puntaje',  'punto')->middleware('auth:sanctum');
     Route::get('/jornadas/{id}/marcador', 'marcador');
+    Route::get('/jornadas/{id}/historial-puntajes', 'historialPuntajes');
 });
 
 Route::prefix('')->controller(ResultadoController::class)->group(function(){
@@ -59,3 +61,4 @@ Route::prefix('/user')->controller(AutenticacionController::class)->group(functi
     Route::post('/logout', 'cerrarSesion')->middleware('auth:sanctum');
     Route::get('/whoami', 'whoami')->middleware('auth:sanctum');
 });
+

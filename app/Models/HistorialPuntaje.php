@@ -15,4 +15,7 @@ class HistorialPuntaje extends Model
     public function user(){
         return $this->belongsTo(User::class);
     }
+    public function puntaje(){
+    return $this->belongsTo(Puntaje::class);
+}
 }

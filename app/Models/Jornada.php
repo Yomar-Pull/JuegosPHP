@@ -16,6 +16,7 @@ class Jornada extends Model
     ];
     public function participantes(){
         //una jornada tiene muchos participantes, y la tabla inscripciones dice cuáles
-        return $this->belongsToMany(Participante::class, 'inscripciones');
+        return $this->belongsToMany(Participante::class, 'inscripciones')
+            ->withPivot('rol', 'puede_puntuar');
     }
 }

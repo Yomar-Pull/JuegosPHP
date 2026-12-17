@@ -15,4 +15,7 @@ class Puntaje extends Model
     public function historial(){
         return $this->hasMany(HistorialPuntaje::class);
     }
+    public function equipo(){
+        return $this->belongsTo(Equipo::class);
+    }
 }
