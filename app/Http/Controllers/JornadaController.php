@@ -90,6 +90,9 @@ class JornadaController extends Controller
         if ($jornada->estado !== 'creada') {
             return $this->errorResponse('La partida ya empezó', 422);
         }
+        if ($jornada->metodo_seleccion === 'votacion') {
+            return $this->errorResponse('En esta jornada el juego se elige por votación', 422);
+        }
         $juego = Juego::where('disponible', true)->inRandomOrder()->firstOrFail();
         $jornada->juego_id = $juego->id;
         $jornada->save();
@@ -106,17 +109,57 @@ class JornadaController extends Controller
         if ($jornada->estado !== 'creada') {
             return $this->errorResponse('La partida ya empezó', 422);
         }
+        if ($jornada->metodo_seleccion === 'sorteo') {
+            return $this->errorResponse('En esta jornada el juego se elige por sorteo', 422);
+        }
         // Busca el juego con más votos (o los empatados)
         $ganadores = Voto::where('jornada_id', $jornada->id)->get()->mode('juego_id');
         if ($ganadores === null) {
             return $this->errorResponse('Todavía no hay votos', 422);
         }
-        // Elige uno y lo guarda
+        // Elige uno, lo guarda y cierra la votación
         $jornada->juego_id = collect($ganadores)->random();
+        $jornada->votacion_abierta = false;
         $jornada->save();
 
         return $jornada;
         
+    }
+
+    // Quien organiza elige cómo se decide el juego: "votacion" o "sorteo".
+    // Mientras no elige (null), se puede votar y también sortear.
+    public function cambiarMetodoSeleccion(Request $req){
+        $jornada = Jornada::findOrFail($req->route('id'));
+        if(!$req->user()->can('organizar', $jornada)){
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
+        if ($jornada->estado !== 'creada') {
+            return $this->errorResponse('La partida ya empezó', 422);
+        }
+        $datos = $req->validate([
+            'metodo_seleccion' => 'required|in:votacion,sorteo',
+        ]);
+        $jornada->update(['metodo_seleccion' => $datos['metodo_seleccion']]);
+        return $this->successResponse($jornada, 'Método de selección actualizado');
+    }
+
+    // Quien organiza abre o cierra la votación. Al abrirla otra vez, los votos que ya había se quedan.
+    public function cambiarVotacionAbierta(Request $req){
+        $jornada = Jornada::findOrFail($req->route('id'));
+        if(!$req->user()->can('organizar', $jornada)){
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
+        if ($jornada->estado !== 'creada') {
+            return $this->errorResponse('La partida ya empezó', 422);
+        }
+        if ($jornada->metodo_seleccion === 'sorteo') {
+            return $this->errorResponse('En esta jornada el juego se elige por sorteo', 422);
+        }
+        $datos = $req->validate([
+            'votacion_abierta' => 'required|boolean',
+        ]);
+        $jornada->update(['votacion_abierta' => $datos['votacion_abierta']]);
+        return $this->successResponse($jornada, $jornada->votacion_abierta ? 'Votación abierta' : 'Votación cerrada');
     }
 
     // En billar, quien organiza elige qué pasa con las bolas que no se pueden repartir parejo

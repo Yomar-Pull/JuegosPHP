@@ -12,11 +12,13 @@ class Jornada extends Model
         "codigo_acceso",
         "estado",
         "metodo_seleccion",
+        "votacion_abierta",
         "juego_id",
         "bolas_sobrantes",
         "modo_billar",
         "puntos_para_ganar"
     ];
+    protected $casts = ['votacion_abierta' => 'boolean'];
     public function participantes(){
         //una jornada tiene muchos participantes, y la tabla inscripciones dice cuáles
         return $this->belongsToMany(Participante::class, 'inscripciones')

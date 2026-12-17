@@ -72,6 +72,12 @@ El sistema calcula el resultado, anuncia al ganador y guarda el historial.
 
 Reglas de juego
 
+Selección del juego
+Por votación: cada participante vota una vez mientras la votación está abierta. Al contar los votos se elige el juego más votado (si hay empate, uno al azar) y la votación se cierra.
+El organizador puede abrir o cerrar la votación. Al abrirla otra vez, los votos que ya había se conservan.
+Por sorteo: no se vota, el sistema elige al azar uno de los juegos disponibles.
+Mientras el organizador no elige el método, se puede votar y también sortear.
+
 Cuentas
 El usuario tiene al menos 3 caracteres: letras, números, guiones y guiones bajos. No se repite.
 La contraseña tiene de 6 a 72 caracteres y se escribe dos veces al crear la cuenta.

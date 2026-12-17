@@ -18,6 +18,12 @@ class VotoController extends Controller{
         if ($jornada->estado !== 'creada') {
             return $this->errorResponse('La partida ya empezó', 422);
         }
+        if ($jornada->metodo_seleccion === 'sorteo') {
+            return $this->errorResponse('En esta jornada el juego se elige por sorteo', 422);
+        }
+        if (!$jornada->votacion_abierta) {
+            return $this->errorResponse('La votación está cerrada', 422);
+        }
         $datos = $req->validated();
         $yaVoto = Voto::where('jornada_id', $jornada->id)
         ->where('participante_id', $datos['participante_id'])

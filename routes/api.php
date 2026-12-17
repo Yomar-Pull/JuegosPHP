@@ -26,6 +26,8 @@ Route::prefix('jornadas')->controller(JornadaController::class)->group(function(
     Route::post('/{id}/iniciar', 'iniciar')->middleware('auth:sanctum');
     Route::post('/{id}/votacion', 'elegirPorVotos')->middleware('auth:sanctum');
     Route::post('/{id}/sorteo', 'sortearJuego')->middleware('auth:sanctum');
+    Route::patch('/{id}/metodo-seleccion', 'cambiarMetodoSeleccion')->middleware('auth:sanctum');
+    Route::patch('/{id}/votacion-abierta', 'cambiarVotacionAbierta')->middleware('auth:sanctum');
     Route::patch('/{id}/bolas-sobrantes', 'cambiarSobrantesBillar')->middleware('auth:sanctum');
     Route::patch('/{id}/modo-billar', 'cambiarModoBillar')->middleware('auth:sanctum');
     Route::patch('/{id}/puntos-para-ganar', 'cambiarPuntosParaGanar')->middleware('auth:sanctum');
