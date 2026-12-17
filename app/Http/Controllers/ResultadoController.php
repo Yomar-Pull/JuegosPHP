@@ -25,7 +25,15 @@ class ResultadoController extends Controller
         }
         return $jornada->terminar();
     }
+    // Las partidas terminadas, la más nueva primero. Cada una trae su juego y sus equipos
+    // con puntaje y participantes, para que el front no tenga que pedir el marcador de cada una.
     public function historial(){
-        return Resultado::with('jornada', 'ganador')->get();
+        return Resultado::with([
+            'jornada.juego',
+            'jornada.equipos' => fn ($consulta) => $consulta->orderBy('id'),
+            'jornada.equipos.puntaje',
+            'jornada.equipos.participantes',
+            'ganador',
+        ])->orderByDesc('id')->get();
     }
 }

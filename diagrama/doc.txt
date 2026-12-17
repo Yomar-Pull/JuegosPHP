@@ -9,9 +9,9 @@ Alcance del producto
 2.1. Incluido en la primera versión
 Catálogo administrable de juegos con estado disponible o no disponible.
 Creación de jornadas y acceso mediante enlace o código.
-Registro de participantes mediante nombre o apodo.
+Registro de participantes con cuenta (usuario y contraseña) o solo con nombre o apodo. Para organizar hace falta cuenta.
 Selección del juego por votación o sorteo.
-Creación manual o aleatoria de equipos.
+Creación manual o aleatoria de equipos. A mano se puede poner y quitar personas, y borrar equipos vacíos.
 Equipos de uno, dos, tres, cuatro o más integrantes.
 Tablero de puntuación visible para los participantes.
 Finalización manual, cálculo del resultado y presentación del ganador.
@@ -59,12 +59,38 @@ Conservar el resultado y las correcciones relevantes de puntaje.
 Flujo propuesto
 
 El organizador crea una jornada y define los juegos disponibles.
-Los participantes ingresan mediante un enlace o código y registran su nombre o apodo.
+Los participantes ingresan mediante un enlace o código, con su cuenta o solo con su nombre o apodo.
 El organizador elige el método de selección: votación o sorteo.
 El sistema determina el juego y publica el resultado de la selección.
 El organizador forma los equipos manualmente o solicita una distribución aleatoria.
-El sistema valida que todas las personas estén asignadas y habilita el inicio.
+El sistema valida que todas las personas estén asignadas y habilita el inicio. Al iniciar arma los partidos del torneo o, en billar, reparte las bolas.
 Durante la partida, los usuarios autorizados actualizan el tablero.
-El organizador finaliza la partida y el sistema bloquea el marcador.
+La partida termina sola al definirse el ganador, o la finaliza el organizador. Si hay empate, el organizador puede pedir un desempate. El sistema bloquea el marcador.
 El sistema calcula el resultado, anuncia al ganador y guarda el historial.
 
+
+Reglas de juego
+
+Cuentas
+El usuario tiene al menos 3 caracteres: letras, números, guiones y guiones bajos. No se repite.
+La contraseña tiene de 6 a 72 caracteres y se escribe dos veces al crear la cuenta.
+
+Puntajes
+Anotan el organizador y los participantes con cuenta que tengan el permiso. El organizador puede quitar o devolver ese permiso.
+Cada cambio de puntaje queda guardado con quién lo hizo, el valor anterior y el nuevo.
+
+Torneo (todos los juegos que no son billar)
+Se juega todos contra todos, un partido a la vez. Gana el equipo con más partidos ganados.
+El organizador puede elegir antes de iniciar a cuántos puntos se gana cada partido. Sin ese número, el partido se termina a mano.
+Si un partido se termina con los puntos iguales, queda empatado.
+
+Desempate
+Si al final hay empate en el primer lugar, el organizador puede pedir un desempate.
+Entre 2 equipos se juega al mejor de 3. Entre 3 o más, todos contra todos entre los empatados.
+Si vuelven a empatar, se puede pedir otro.
+
+Billar
+Todos contra todos: de 2 a 15 equipos. Cada equipo protege un grupo de bolas y su puntaje son las que le quedan.
+Si las 15 bolas no se reparten parejo, el organizador elige si las que sobran no se usan o se reparten.
+Bola 8: solo 2 equipos, lisas (1 a 7) y rayadas (9 a 15). La 8 va al final y el equipo que la mete gana.
+Solo el organizador puede devolver a la mesa una bola marcada por error.

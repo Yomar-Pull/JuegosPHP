@@ -45,7 +45,9 @@ Route::prefix('jornadas')->controller(VotoController::class)->group(function(){
 Route::prefix('')->controller(EquipoController::class)->group(function(){
     Route::post('/jornadas/{id}/equipos', 'crearEquipo')->middleware('auth:sanctum');
     Route::post('/jornadas/{id}/repartir',  'repartir')->middleware('auth:sanctum');
-    Route::post('/equipos/{id}/participantes', 'agregarParticipante');
+    Route::post('/equipos/{id}/participantes', 'agregarParticipante')->middleware('auth:sanctum');
+    Route::delete('/equipos/{id}/participantes/{participante}', 'quitarParticipante')->middleware('auth:sanctum');
+    Route::delete('/equipos/{id}', 'borrarEquipo')->middleware('auth:sanctum');
 });
 
 Route::prefix('')->controller(PuntajeController::class)->group(function(){
