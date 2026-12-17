@@ -87,6 +87,9 @@ class JornadaController extends Controller
         if(!$req->user()->can('organizar', $jornada)){
             return $this->errorResponse('Usuario no puede organizar', 403);
         }
+        if ($jornada->estado !== 'creada') {
+            return $this->errorResponse('La partida ya empezó', 422);
+        }
         $juego = Juego::where('disponible', true)->inRandomOrder()->firstOrFail();
         $jornada->juego_id = $juego->id;
         $jornada->save();
@@ -99,6 +102,9 @@ class JornadaController extends Controller
         $jornada = Jornada::findOrFail($idJornada);
         if(!$req->user()->can('organizar', $jornada)){
             return $this->errorResponse('Usuario no puede organizar', 403);
+        }
+        if ($jornada->estado !== 'creada') {
+            return $this->errorResponse('La partida ya empezó', 422);
         }
         // Busca el juego con más votos (o los empatados)
         $ganadores = Voto::where('jornada_id', $jornada->id)->get()->mode('juego_id');

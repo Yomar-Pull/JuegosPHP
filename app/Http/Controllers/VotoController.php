@@ -14,6 +14,10 @@ class VotoController extends Controller{
         //Busca la jornada
         $idJornada = $req->route('id');
         $jornada = Jornada::findOrFail($idJornada);
+        // El juego se elige antes de empezar
+        if ($jornada->estado !== 'creada') {
+            return $this->errorResponse('La partida ya empezó', 422);
+        }
         $datos = $req->validated();
         $yaVoto = Voto::where('jornada_id', $jornada->id)
         ->where('participante_id', $datos['participante_id'])

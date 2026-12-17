@@ -62,6 +62,7 @@ El organizador crea una jornada y define los juegos disponibles.
 Los participantes ingresan mediante un enlace o código, con su cuenta o solo con su nombre o apodo.
 El organizador elige el método de selección: votación o sorteo.
 El sistema determina el juego y publica el resultado de la selección.
+Votar, elegir por votos y sortear solo se puede antes de iniciar la partida; después el juego ya no cambia.
 El organizador forma los equipos manualmente o solicita una distribución aleatoria.
 El sistema valida que todas las personas estén asignadas y habilita el inicio. Al iniciar arma los partidos del torneo o, en billar, reparte las bolas.
 Durante la partida, los usuarios autorizados actualizan el tablero.
