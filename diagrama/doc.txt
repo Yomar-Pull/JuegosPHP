@@ -83,6 +83,8 @@ Torneo (todos los juegos que no son billar)
 Se juega todos contra todos, un partido a la vez. Gana el equipo con más partidos ganados.
 El organizador puede elegir antes de iniciar a cuántos puntos se gana cada partido. Sin ese número, el partido se termina a mano.
 Si un partido se termina con los puntos iguales, queda empatado.
+El organizador puede corregir un partido que ya terminó, aunque la jornada también haya terminado. Si cambia el ganador, se actualiza el resultado; si queda un empate en el primer lugar, la jornada se abre otra vez para el desempate.
+Cuando ya se armó un desempate, los partidos anteriores no se corrigen.
 
 Desempate
 Si al final hay empate en el primer lugar, el organizador puede pedir un desempate.

@@ -63,6 +63,7 @@ Route::prefix('')->controller(PartidoController::class)->group(function(){
     Route::get('/jornadas/{id}/partidos', 'listar');
     Route::put('/partidos/{id}/puntos', 'puntos')->middleware('auth:sanctum');
     Route::post('/partidos/{id}/terminar', 'terminar')->middleware('auth:sanctum');
+    Route::put('/partidos/{id}/corregir', 'corregir')->middleware('auth:sanctum');
     Route::post('/jornadas/{id}/desempate', 'desempatar')->middleware('auth:sanctum');
 });
 

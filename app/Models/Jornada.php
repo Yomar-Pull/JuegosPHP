@@ -29,6 +29,9 @@ class Jornada extends Model
     public function partidos(){
         return $this->hasMany(Partido::class)->orderBy('orden');
     }
+    public function resultado(){
+        return $this->hasOne(Resultado::class);
+    }
     public function juego(){
         return $this->belongsTo(Juego::class);
     }
@@ -54,6 +57,12 @@ class Jornada extends Model
             'jornada_id' => $this->id,
             'equipo_ganador_id' => $ganadores->count() === 1 ? $ganadores->first()->equipo_id : null,
         ]);
+    }
+    // Vuelve a abrir una jornada terminada, porque al corregir un partido falta jugar algo. El resultado se guarda al terminar otra vez.
+    public function reabrir(){
+        $this->resultado()->delete();
+        Puntaje::whereIn('equipo_id', $this->equipos()->pluck('id'))->update(['bloqueado' => false]);
+        $this->update(['estado' => 'en_juego']);
     }
     // Hay al menos una persona y cada inscrito está en un equipo
     public function todosTienenEquipo(): bool{

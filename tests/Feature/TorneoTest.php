@@ -188,6 +188,143 @@ class TorneoTest extends TestCase
         $this->actingAs($this->usuario())->postJson("/api/jornadas/{$jornada->id}/desempate")->assertForbidden();
     }
 
+    private function corregir(Partido $partido, int $a, int $b)
+    {
+        return $this->actingAs($this->organiza)->putJson("/api/partidos/{$partido->id}/corregir", ['puntos_a' => $a, 'puntos_b' => $b]);
+    }
+
+    private function ganadorGuardado(Jornada $jornada): ?int
+    {
+        return $jornada->resultado()->first()?->equipo_ganador_id;
+    }
+
+    public function test_corregir_solo_quien_organiza_y_con_puntos_validos(): void
+    {
+        $jornada = $this->jornada(3, null, ['puntos_para_ganar' => 3]);
+        $this->iniciar($jornada);
+        $primero = $this->enJuego($jornada);
+        // Todavía se juega: los puntos se cambian en la partida
+        $this->corregir($primero, 1, 0)->assertStatus(422)->assertJsonPath('message', 'Solo se corrige un partido que ya terminó');
+        $this->anotar($jornada, 'a', 3);
+
+        $this->actingAs($this->usuario())->putJson("/api/partidos/{$primero->id}/corregir", ['puntos_a' => 0, 'puntos_b' => 3])->assertForbidden();
+        $this->corregir($primero, 4, 0)->assertStatus(422);
+        $this->corregir($primero, -1, 0)->assertStatus(422);
+        $this->corregir($primero, 3, 3)->assertStatus(422)->assertJsonPath('message', 'Los dos equipos no pueden llegar a 3');
+        $this->actingAs($this->organiza)->putJson("/api/partidos/{$primero->id}/corregir", ['puntos_a' => 1])->assertStatus(422);
+        $this->assertSame(3, $primero->fresh()->puntos_a);
+    }
+
+    public function test_corregir_a_mitad_del_torneo_cambia_el_ganador_y_sigue_el_mismo_partido(): void
+    {
+        $jornada = $this->jornada(3, null, ['puntos_para_ganar' => 3]);
+        $this->iniciar($jornada);
+        $primero = $this->enJuego($jornada);
+        $this->anotar($jornada, 'a', 3);
+        $sigue = $this->enJuego($jornada);
+
+        $this->corregir($primero, 2, 3)->assertOk();
+        $this->assertSame($primero->equipo_b_id, $primero->fresh()->ganador_id);
+        $this->assertEquals(1, $jornada->equipos()->find($primero->equipo_b_id)->puntaje->valor);
+        $this->assertEquals(0, $jornada->equipos()->find($primero->equipo_a_id)->puntaje->valor);
+        $this->assertTrue($sigue->is($this->enJuego($jornada)));
+        // Queda anotado quién lo corrigió, un cambio por equipo
+        $this->assertDatabaseHas('historial_puntajes', ['partido_id' => $primero->id, 'user_id' => $this->organiza->id, 'valor_anterior' => 3, 'valor_nuevo' => 2]);
+        $this->assertDatabaseHas('historial_puntajes', ['partido_id' => $primero->id, 'user_id' => $this->organiza->id, 'valor_anterior' => 0, 'valor_nuevo' => 3]);
+        // Guardar lo mismo no anota nada más
+        $cuantos = \App\Models\HistorialPuntaje::count();
+        $this->corregir($primero, 2, 3)->assertOk();
+        $this->assertSame($cuantos, \App\Models\HistorialPuntaje::count());
+    }
+
+    public function test_corregir_una_jornada_terminada_cambia_su_ganador(): void
+    {
+        $jornada = $this->jornada(2, null, ['puntos_para_ganar' => 3]);
+        $this->iniciar($jornada);
+        $partido = $this->enJuego($jornada);
+        $this->anotar($jornada, 'a', 3);
+        $this->assertSame($partido->equipo_a_id, $this->ganadorGuardado($jornada));
+
+        $this->corregir($partido, 2, 3)->assertOk();
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+        $this->assertSame($partido->equipo_b_id, $this->ganadorGuardado($jornada));
+        $this->assertSame(1, $jornada->resultado()->count());
+    }
+
+    public function test_corregir_a_empate_abre_la_jornada_para_el_desempate(): void
+    {
+        $jornada = $this->jornada(2, null, ['puntos_para_ganar' => 3]);
+        $this->iniciar($jornada);
+        $partido = $this->enJuego($jornada);
+        $this->anotar($jornada, 'a', 3);
+
+        $this->corregir($partido, 2, 2)->assertOk();
+        $this->assertSame('en_juego', $jornada->fresh()->estado);
+        $this->assertDatabaseMissing('resultados', ['jornada_id' => $jornada->id]);
+        $this->postJson("/api/jornadas/{$jornada->id}/desempate")->assertCreated();
+        // Con el desempate armado, los partidos de antes ya no se corrigen
+        $this->corregir($partido, 3, 2)->assertStatus(422)->assertJsonPath('message', 'Después de ese partido ya se armó un desempate');
+        // El desempate se juega y la jornada termina otra vez
+        $equipo = $this->enJuego($jornada)->equipo_a_id;
+        $this->anotar($jornada, 'a', 3);
+        $this->anotar($jornada, 'b', 3);
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+        $this->assertSame($equipo, $this->ganadorGuardado($jornada));
+    }
+
+    public function test_corregir_un_empate_que_esperaba_desempate_termina_la_jornada(): void
+    {
+        $jornada = $this->jornada(2);
+        $this->iniciar($jornada);
+        $partido = $this->enJuego($jornada);
+        $this->terminarPartido($jornada);
+        $this->assertSame('en_juego', $jornada->fresh()->estado);
+
+        $this->corregir($partido, 0, 1)->assertOk();
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+        $this->assertSame($partido->equipo_b_id, $this->ganadorGuardado($jornada));
+    }
+
+    public function test_un_empate_que_quien_organiza_ya_termino_sigue_terminado(): void
+    {
+        $jornada = $this->jornada(2);
+        $this->iniciar($jornada);
+        $partido = $this->enJuego($jornada);
+        $this->terminarPartido($jornada);
+        $this->postJson("/api/jornadas/{$jornada->id}/finalizar")->assertSuccessful();
+
+        $this->corregir($partido, 2, 2)->assertOk();
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+        $this->assertNull($this->ganadorGuardado($jornada));
+    }
+
+    public function test_corregir_el_mejor_de_tres_devuelve_o_quita_el_tercero(): void
+    {
+        $jornada = $this->jornada(2, null, ['puntos_para_ganar' => 1]);
+        $this->iniciar($jornada);
+        $this->terminarPartido($jornada);
+        $this->postJson("/api/jornadas/{$jornada->id}/desempate");
+        // 2 a 0: termina y el tercero se borra
+        $this->anotar($jornada, 'a', 1);
+        $segundo = $this->enJuego($jornada);
+        $this->anotar($jornada, 'b', 1);
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+        $serie = fn () => $jornada->partidos()->where('serie', 1);
+        $this->assertSame(2, $serie()->count());
+
+        // Era 1 a 1: la jornada se abre y vuelve el tercero, listo para jugar
+        $this->corregir($segundo, 1, 0)->assertOk();
+        $this->assertSame('en_juego', $jornada->fresh()->estado);
+        $this->assertSame(3, $serie()->count());
+        $this->assertNotNull($this->enJuego($jornada));
+
+        // No, sí era 2 a 0: el tercero no se jugó, se quita y la jornada termina
+        $this->corregir($segundo, 0, 1)->assertOk();
+        $this->assertSame(2, $serie()->count());
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+        $this->assertSame($segundo->equipo_b_id, $this->ganadorGuardado($jornada));
+    }
+
     public function test_sin_empate_no_hay_desempate(): void
     {
         $jornada = $this->jornada(3, null, ['puntos_para_ganar' => 1]);

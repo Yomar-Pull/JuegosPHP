@@ -59,6 +59,55 @@ class PartidoController extends Controller
         });
     }
 
+    // Quien organiza corrige los puntos de un partido que ya terminó, aunque la jornada también haya terminado.
+    // Lo que pasa después (otro ganador, abrir la jornada) está en Partido::corregir.
+    public function corregir(Request $req){
+        $partido = Partido::findOrFail($req->route('id'));
+        $jornada = $partido->jornada;
+        if (!$req->user()->can('organizar', $jornada)) {
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
+        $meta = $jornada->puntos_para_ganar;
+        $datos = $req->validate([
+            'puntos_a' => 'required|integer|min:0|max:' . ($meta ?? 9999),
+            'puntos_b' => 'required|integer|min:0|max:' . ($meta ?? 9999),
+        ]);
+        $puntosA = (int) $datos['puntos_a'];
+        $puntosB = (int) $datos['puntos_b'];
+        if ($meta && $puntosA === $meta && $puntosB === $meta) {
+            return $this->errorResponse("Los dos equipos no pueden llegar a $meta", 422);
+        }
+        return DB::transaction(function () use ($partido, $puntosA, $puntosB, $req) {
+            // Bloquea la jornada: corregir puede cambiar el ganador y los otros partidos
+            $jornada = Jornada::lockForUpdate()->find($partido->jornada_id);
+            $partido = Partido::find($partido->id);
+            if ($partido?->estado !== 'finalizado') {
+                return $this->errorResponse('Solo se corrige un partido que ya terminó', 422);
+            }
+            // El desempate se armó con los resultados de antes: si cambian, ya no valdría
+            if ($jornada->partidos()->where('serie', '>', $partido->serie)->exists()) {
+                return $this->errorResponse('Después de ese partido ya se armó un desempate', 422);
+            }
+            $cambios = [
+                [$partido->equipo_a_id, $partido->puntos_a, $puntosA],
+                [$partido->equipo_b_id, $partido->puntos_b, $puntosB],
+            ];
+            foreach ($cambios as [$equipoId, $antes, $despues]) {
+                if ($antes !== $despues) {
+                    HistorialPuntaje::create([
+                        'puntaje_id' => Puntaje::firstOrCreate(['equipo_id' => $equipoId], ['valor' => 0])->id,
+                        'user_id' => $req->user()->id,
+                        'valor_anterior' => $antes,
+                        'valor_nuevo' => $despues,
+                        'partido_id' => $partido->id,
+                    ]);
+                }
+            }
+            $partido->corregir($puntosA, $puntosB);
+            return $this->successResponse($partido->fresh(), 'Partido corregido');
+        });
+    }
+
     // Cuando se jugaron todos los partidos y hay empate arriba, quien organiza pide el desempate:
     // con 2 empatados, al mejor de 3; con 3 o más, todos contra todos entre ellos.
     public function desempatar(Request $req){

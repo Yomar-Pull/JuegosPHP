@@ -94,13 +94,7 @@ class Partido extends Model
     // Después pone en juego el siguiente. Si ya no quedan y hay un solo primero, la jornada termina con ese ganador.
     // Si quedan empatados arriba, la jornada sigue abierta, esperando el desempate.
     public function cerrar(){
-        $ganador = null;
-        if ($this->puntos_a > $this->puntos_b) {
-            $ganador = $this->equipo_a_id;
-        } elseif ($this->puntos_b > $this->puntos_a) {
-            $ganador = $this->equipo_b_id;
-        }
-        $this->update(['estado' => 'finalizado', 'ganador_id' => $ganador]);
+        $this->update(['estado' => 'finalizado', 'ganador_id' => $this->quienGana()]);
         $jornada = $this->jornada;
         $this->cortarMejorDeTres();
         self::recontar($jornada);
@@ -112,20 +106,77 @@ class Partido extends Model
         }
     }
 
-    // Desempate entre 2 al mejor de 3: si uno ya ganó 2, el partido que queda no hace falta y se borra
-    private function cortarMejorDeTres(){
+    // El equipo con más puntos, o null si están iguales
+    private function quienGana(): ?int{
+        if ($this->puntos_a === $this->puntos_b) {
+            return null;
+        }
+        return $this->puntos_a > $this->puntos_b ? $this->equipo_a_id : $this->equipo_b_id;
+    }
+
+    // Corrige los puntos de un partido que ya terminó y vuelve a sacar las cuentas.
+    // Si la jornada ya había terminado, cambia su ganador. Si ahora falta jugar algo
+    // (un empate arriba o el tercer partido del mejor de 3), la jornada se abre otra vez.
+    public function corregir(int $puntosA, int $puntosB){
+        $this->fill(['puntos_a' => $puntosA, 'puntos_b' => $puntosB]);
+        $this->ganador_id = $this->quienGana();
+        $this->save();
+        $this->cortarMejorDeTres();
+        $faltaTercero = $this->completarMejorDeTres();
+        $jornada = $this->jornada;
+        self::recontar($jornada);
+
+        $quedan = $jornada->partidos()->where('estado', '!=', 'finalizado')->exists();
+        $hayUnPrimero = $jornada->primeros()->count() === 1;
+        if ($jornada->estado === 'en_juego') {
+            if (!$quedan && $hayUnPrimero) {
+                $jornada->terminar();
+            }
+            return;
+        }
+        $resultado = $jornada->resultado;
+        // Si quien organiza ya la había terminado en empate, sigue terminada
+        $empateNuevo = !$quedan && !$hayUnPrimero && $resultado?->equipo_ganador_id;
+        if ($faltaTercero || $empateNuevo) {
+            $jornada->reabrir();
+            return;
+        }
+        $resultado?->update(['equipo_ganador_id' => $hayUnPrimero ? $jornada->primeros()->first()->equipo_id : null]);
+    }
+
+    // Los partidos de este desempate si es entre 2 equipos (al mejor de 3); si no, null
+    private function mejorDeTres(){
         if (!$this->desempate) {
-            return;
+            return null;
         }
-        $serie = self::where('jornada_id', $this->jornada_id)->where('serie', $this->serie);
-        $equipos = (clone $serie)->get()->flatMap(fn ($p) => [$p->equipo_a_id, $p->equipo_b_id])->unique();
-        if ($equipos->count() !== 2) {
-            return;
+        $serie = self::where('jornada_id', $this->jornada_id)->where('serie', $this->serie)->orderBy('orden')->get();
+        $equipos = $serie->flatMap(fn ($p) => [$p->equipo_a_id, $p->equipo_b_id])->unique();
+        return $equipos->count() === 2 ? $serie : null;
+    }
+
+    // Si alguien ya ganó 2 del mejor de 3
+    private static function yaGano($serie): bool{
+        return $serie->whereNotNull('ganador_id')->countBy('ganador_id')->max() >= 2;
+    }
+
+    // Desempate entre 2 al mejor de 3: si uno ya ganó 2, el partido que queda no hace falta y se borra.
+    // Si en ese partido ya se anotó algo, se deja, para no perder su historial.
+    private function cortarMejorDeTres(){
+        $serie = $this->mejorDeTres();
+        if ($serie && self::yaGano($serie)) {
+            self::whereIn('id', $serie->where('estado', '!=', 'finalizado')->pluck('id'))->whereDoesntHave('historial')->delete();
         }
-        $ganados = (clone $serie)->whereNotNull('ganador_id')->get()->countBy('ganador_id');
-        if ($ganados->max() >= 2) {
-            (clone $serie)->where('estado', 'pendiente')->delete();
+    }
+
+    // Al corregir, un 2 a 0 puede pasar a 1 a 1: vuelve a hacer falta el tercer partido, que se había borrado
+    private function completarMejorDeTres(): bool{
+        $serie = $this->mejorDeTres();
+        if (!$serie || $serie->count() >= 3 || self::yaGano($serie)) {
+            return false;
         }
+        $primero = $serie->first();
+        self::agregar($this->jornada, [[$primero->equipo_a_id, $primero->equipo_b_id]], $this->serie);
+        return true;
     }
 
     // En el torneo, el puntaje de cada equipo son los partidos que ganó (los de desempate también cuentan)
@@ -138,6 +189,9 @@ class Partido extends Model
 
     public function jornada(){
         return $this->belongsTo(Jornada::class);
+    }
+    public function historial(){
+        return $this->hasMany(HistorialPuntaje::class);
     }
     public function equipoA(){
         return $this->belongsTo(Equipo::class, 'equipo_a_id');
