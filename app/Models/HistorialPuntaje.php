@@ -10,7 +10,8 @@ class HistorialPuntaje extends Model
         "puntaje_id",
         "user_id",
         "valor_anterior",
-        "valor_nuevo"
+        "valor_nuevo",
+        "partido_id"
     ];
     public function user(){
         return $this->belongsTo(User::class);
@@ -18,4 +19,7 @@ class HistorialPuntaje extends Model
     public function puntaje(){
     return $this->belongsTo(Puntaje::class);
 }
+    public function partido(){
+        return $this->belongsTo(Partido::class);
+    }
 }

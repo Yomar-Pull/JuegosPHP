@@ -14,7 +14,8 @@ class Jornada extends Model
         "metodo_seleccion",
         "juego_id",
         "bolas_sobrantes",
-        "modo_billar"
+        "modo_billar",
+        "puntos_para_ganar"
     ];
     public function participantes(){
         //una jornada tiene muchos participantes, y la tabla inscripciones dice cuáles
@@ -23,6 +24,10 @@ class Jornada extends Model
     }
     public function equipos(){
         return $this->hasMany(Equipo::class);
+    }
+    // Torneo de todos contra todos: los partidos en el orden en que se juegan
+    public function partidos(){
+        return $this->hasMany(Partido::class)->orderBy('orden');
     }
     public function juego(){
         return $this->belongsTo(Juego::class);
@@ -34,11 +39,15 @@ class Jornada extends Model
     public function esBola8(): bool{
         return $this->modo_billar === 'bola8';
     }
+    // Los puntajes de los equipos que van primeros. Si hay más de uno, están empatados.
+    public function primeros(){
+        $puntajes = Puntaje::whereIn('equipo_id', $this->equipos()->pluck('id'))->get();
+        return $puntajes->where('valor', $puntajes->max('valor'));
+    }
     // Termina la partida: gana el equipo con más puntos (si empatan, no hay ganador) y los puntos quedan bloqueados
     public function terminar(): Resultado{
         $equipos = $this->equipos()->pluck('id');
-        $puntajes = Puntaje::whereIn('equipo_id', $equipos)->get();
-        $ganadores = $puntajes->where('valor', $puntajes->max('valor'));
+        $ganadores = $this->primeros();
         Puntaje::whereIn('equipo_id', $equipos)->update(['bloqueado' => true]);
         $this->update(['estado' => 'finalizada']);
         return Resultado::create([

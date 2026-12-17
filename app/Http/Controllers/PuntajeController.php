@@ -30,6 +30,10 @@ class PuntajeController extends Controller
         if ($jornada->esBillar()) {
             return $this->errorResponse('En billar se marcan las bolas', 422);
         }
+        // En el torneo el puntaje son los partidos ganados: los puntos se anotan en cada partido
+        if ($jornada->partidos()->exists()) {
+            return $this->errorResponse('En el torneo los puntos se anotan en cada partido', 422);
+        }
         $datos = $req->validate([
             'valor' => 'required|numeric|min:0|max:9999',
         ]);

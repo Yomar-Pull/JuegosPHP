@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use App\Models\Juego;
 use App\Models\Voto;
 use App\Models\Bola;
+use App\Models\Partido;
 use Illuminate\Support\Facades\DB;
 use App\Models\Inscripcion;
 use App\Models\Participante;
@@ -35,10 +36,16 @@ class JornadaController extends Controller
         if ($esBillar && $jornada->esBola8() && $equipos !== 2) {
             return $this->errorResponse('Bola 8 se juega entre 2 equipos', 422);
         }
-        // Todo o nada: si falla al crear una bola, la jornada no empieza
+        if (!$esBillar && $equipos < 2) {
+            return $this->errorResponse('Se necesitan al menos 2 equipos', 422);
+        }
+        // Todo o nada: si falla al crear una bola o un partido, la jornada no empieza
         DB::transaction(function () use ($jornada, $esBillar) {
             if ($esBillar) {
                 Bola::repartir($jornada);
+            } else {
+                // Los demás juegos son un torneo de todos contra todos
+                Partido::armar($jornada);
             }
             $jornada->update(['estado' => 'en_juego']);
         });
@@ -120,6 +127,22 @@ class JornadaController extends Controller
         ]);
         $jornada->update(['bolas_sobrantes' => $datos['bolas_sobrantes']]);
         return $this->successResponse($jornada, 'Bolas sobrantes actualizadas');
+    }
+
+    // Torneo: quien organiza elige a cuántos puntos (o goles) se gana cada partido. Vacío: sin límite.
+    public function cambiarPuntosParaGanar(Request $req){
+        $jornada = Jornada::findOrFail($req->route('id'));
+        if(!$req->user()->can('organizar', $jornada)){
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
+        if ($jornada->estado !== 'creada') {
+            return $this->errorResponse('La partida ya empezó', 422);
+        }
+        $datos = $req->validate([
+            'puntos_para_ganar' => 'present|nullable|integer|min:1|max:99',
+        ]);
+        $jornada->update(['puntos_para_ganar' => $datos['puntos_para_ganar']]);
+        return $this->successResponse($jornada, 'Puntos para ganar actualizados');
     }
 
     // En billar, quien organiza elige el modo: "todos" (cada equipo protege sus bolas) o "bola8" (lisas contra rayadas)
