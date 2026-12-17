@@ -25,6 +25,7 @@ class ParticipanteController extends Controller {
         if ($repetido) {
             return $this->errorResponse('Ese nombre ya está en la partida', 422);
         }
+        $datos['user_id'] = $req->user('sanctum')?->id;
         // Guarda 
         $participante = Participante::create($datos);
         Inscripcion::create([

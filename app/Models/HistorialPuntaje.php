@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class HistorialPuntaje extends Model
+{
+    protected $fillable = [
+        "puntaje_id",
+        "user_id",
+        "valor_anterior",
+        "valor_nuevo"
+    ];
+    public function user(){
+        return $this->belongsTo(User::class);
+    }
+}

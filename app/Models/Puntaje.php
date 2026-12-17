@@ -12,4 +12,7 @@ class Puntaje extends Model
         "bloqueado",
         
     ];
+    public function historial(){
+        return $this->hasMany(HistorialPuntaje::class);
+    }
 }
