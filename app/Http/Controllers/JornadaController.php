@@ -8,38 +8,40 @@ use App\Models\Jornada;
 use Illuminate\Support\Str;
 use App\Models\Juego;
 use App\Models\Voto;
-use App\Models\Equipo;
+use App\Models\Bola;
+use Illuminate\Support\Facades\DB;
 use App\Models\Inscripcion;
 use App\Models\Participante;
-use App\Policies\JornadaPolicy;
 use App\Traits\ApiResponse;
-use Illuminate\Support\Facades\Gate;
 class JornadaController extends Controller
 {
     use ApiResponse;
     public function iniciar(Request $req){
-        $idJornada = $req -> route('id');
-        
-        //buscar jornada para iniciarla
-        $jornada = Jornada::findOrFail($idJornada);
+        $jornada = Jornada::findOrFail($req->route('id'));
         if(!$req->user()->can('organizar', $jornada)){
             return $this->errorResponse('Usuario no puede organizar', 403);
         }
         if ($jornada->estado !== 'creada') {
             return $this->errorResponse('Esta jornada ya empezó o terminó', 422);
         }
-        
-        
-        $inscritos = $jornada->participantes()->count();
-        $conEquipo = Equipo::where('jornada_id', $jornada->id)
-            ->withCount('participantes')
-            ->get()
-            ->sum('participantes_count');
-        if ($inscritos === 0 || $inscritos !== $conEquipo) {
+        if (!$jornada->todosTienenEquipo()) {
             return $this->errorResponse('Todos deben tener equipo', 422);
         }
-        $jornada->estado = 'en_juego';
-        $jornada->save();
+        $esBillar = $jornada->esBillar();
+        $equipos = $jornada->equipos()->count();
+        if ($esBillar && ($equipos < 2 || $equipos > Bola::TOTAL)) {
+            return $this->errorResponse('En billar se juega con 2 a ' . Bola::TOTAL . ' equipos', 422);
+        }
+        if ($esBillar && $jornada->esBola8() && $equipos !== 2) {
+            return $this->errorResponse('Bola 8 se juega entre 2 equipos', 422);
+        }
+        // Todo o nada: si falla al crear una bola, la jornada no empieza
+        DB::transaction(function () use ($jornada, $esBillar) {
+            if ($esBillar) {
+                Bola::repartir($jornada);
+            }
+            $jornada->update(['estado' => 'en_juego']);
+        });
         return $jornada;
     }
 
@@ -102,5 +104,37 @@ class JornadaController extends Controller
 
         return $jornada;
         
+    }
+
+    // En billar, quien organiza elige qué pasa con las bolas que no se pueden repartir parejo
+    public function cambiarSobrantesBillar(Request $req){
+        $jornada = Jornada::findOrFail($req->route('id'));
+        if(!$req->user()->can('organizar', $jornada)){
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
+        if ($jornada->estado !== 'creada') {
+            return $this->errorResponse('La partida ya empezó', 422);
+        }
+        $datos = $req->validate([
+            'bolas_sobrantes' => 'required|in:excluir,repartir',
+        ]);
+        $jornada->update(['bolas_sobrantes' => $datos['bolas_sobrantes']]);
+        return $this->successResponse($jornada, 'Bolas sobrantes actualizadas');
+    }
+
+    // En billar, quien organiza elige el modo: "todos" (cada equipo protege sus bolas) o "bola8" (lisas contra rayadas)
+    public function cambiarModoBillar(Request $req){
+        $jornada = Jornada::findOrFail($req->route('id'));
+        if(!$req->user()->can('organizar', $jornada)){
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
+        if ($jornada->estado !== 'creada') {
+            return $this->errorResponse('La partida ya empezó', 422);
+        }
+        $datos = $req->validate([
+            'modo_billar' => 'required|in:todos,bola8',
+        ]);
+        $jornada->update(['modo_billar' => $datos['modo_billar']]);
+        return $this->successResponse($jornada, 'Modo de billar actualizado');
     }
 }

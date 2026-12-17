@@ -7,7 +7,8 @@ class CrearJuegoRequest extends ApiFormRequest{
             'nombre' => 'required|string|max:255|unique:juegos,nombre',
             'descripcion' => 'nullable|string',
             'disponible' => 'boolean',
-            'tipo' => 'in:mesa,cartas,pelota,punteria,videojuego,destreza,otro'
+            'tipo' => 'in:mesa,cartas,pelota,punteria,videojuego,destreza,otro',
+            'modalidad' => 'in:puntos,billar'
         ];
     }
     public function messages()

@@ -25,6 +25,8 @@ Route::prefix('jornadas')->controller(JornadaController::class)->group(function(
     Route::post('/{id}/iniciar', 'iniciar')->middleware('auth:sanctum');
     Route::post('/{id}/votacion', 'elegirPorVotos')->middleware('auth:sanctum');
     Route::post('/{id}/sorteo', 'sortearJuego')->middleware('auth:sanctum');
+    Route::patch('/{id}/bolas-sobrantes', 'cambiarSobrantesBillar')->middleware('auth:sanctum');
+    Route::patch('/{id}/modo-billar', 'cambiarModoBillar')->middleware('auth:sanctum');
 });
 
 Route::prefix('jornadas')->controller(ParticipanteController::class)->group(function(){
@@ -48,6 +50,9 @@ Route::prefix('')->controller(PuntajeController::class)->group(function(){
     Route::put('/equipos/{id}/puntaje',  'punto')->middleware('auth:sanctum');
     Route::get('/jornadas/{id}/marcador', 'marcador');
     Route::get('/jornadas/{id}/historial-puntajes', 'historialPuntajes');
+    Route::patch('/jornadas/{id}/participantes/{participante}/permiso', 'cambiarPermiso')->middleware('auth:sanctum');
+    Route::patch('/bolas/{id}', 'marcarBola')->middleware('auth:sanctum');
+    Route::get('/jornadas/{id}/bolas', 'bolas');
 });
 
 Route::prefix('')->controller(ResultadoController::class)->group(function(){

@@ -8,6 +8,9 @@ use App\Models\Puntaje;
 use App\Models\Jornada;
 use App\Traits\ApiResponse;
 use App\Models\HistorialPuntaje;
+use App\Models\Inscripcion;
+use App\Models\Bola;
+use App\Models\HistorialBola;
 use Illuminate\Support\Facades\DB;
 class PuntajeController extends Controller
 {
@@ -22,6 +25,10 @@ class PuntajeController extends Controller
         //revisamos el policy para ver si puede puntuar
         if (!$req->user()->can('puntuar', $jornada)) {
             return $this->errorResponse('No puedes anotar puntos en esta partida', 403);
+        }
+        // En billar el puntaje son las bolas que quedan: cambia solo al marcar bolas
+        if ($jornada->esBillar()) {
+            return $this->errorResponse('En billar se marcan las bolas', 422);
         }
         $datos = $req->validate([
             'valor' => 'required|numeric|min:0|max:9999',
@@ -54,6 +61,87 @@ class PuntajeController extends Controller
             ->orderByDesc('id')
             ->get();
     }
-    
+    public function cambiarPermiso(Request $req){
+        $jornada = Jornada::findOrFail($req->route('id'));
+        if (!$req->user()->can('organizar', $jornada)) {
+            return $this->errorResponse('Usuario no puede organizar', 403);
+        }
+        if ($jornada->estado === 'finalizada') {
+            return $this->errorResponse('Esta jornada ya terminó', 422);
+        }
+        $datos = $req->validate([
+            'puede_puntuar' => 'required|boolean',
+        ]);
+        $inscripcion = Inscripcion::where('jornada_id', $jornada->id)
+            ->where('participante_id', $req->route('participante'))
+            ->firstOrFail();
+        if ($inscripcion->rol === 'organizador') {
+            return $this->errorResponse('Quien organiza siempre puede anotar', 422);
+        }
+        $inscripcion->update(['puede_puntuar' => $datos['puede_puntuar']]);
+        return $this->successResponse($inscripcion, 'Permiso actualizado');
+    }
 
+    // Billar: marca una bola (perdida: true) o la devuelve a la mesa (perdida: false).
+    // Todos contra todos: el equipo de la bola la pierde. Bola 8: el equipo de la bola la metió.
+    // Marcar puede quien anota; devolverla es corregir, y eso solo lo hace quien organiza.
+    public function marcarBola(Request $req){
+        $bola = Bola::findOrFail($req->route('id'));
+        $jornada = Jornada::findOrFail($bola->jornada_id);
+        if ($jornada->estado !== 'en_juego') {
+            return $this->errorResponse('Solo se puede marcar mientras se juega', 422);
+        }
+        $datos = $req->validate([
+            'perdida' => 'required|boolean',
+            // Bola 8: quien mete la 8 dice de qué equipo es
+            'equipo_id' => 'nullable|integer',
+        ]);
+        $perdida = (bool) $datos['perdida'];
+        if ($perdida && !$req->user()->can('puntuar', $jornada)) {
+            return $this->errorResponse('No puedes anotar en esta partida', 403);
+        }
+        if (!$perdida && !$req->user()->can('organizar', $jornada)) {
+            return $this->errorResponse('Solo quien organiza puede corregir una bola', 403);
+        }
+        // Bola 8: la 8 solo entra cuando el equipo ya metió todas las suyas, y ese equipo gana
+        $esLaOcho = $jornada->esBola8() && $bola->numero === Bola::OCHO;
+        $equipo = $esLaOcho && $perdida ? $jornada->equipos()->find($datos['equipo_id'] ?? null) : null;
+        if ($esLaOcho && $perdida && !$equipo) {
+            return $this->errorResponse('Falta decir qué equipo metió la 8', 422);
+        }
+        if ($equipo?->bolas()->where('perdida', false)->exists()) {
+            return $this->errorResponse('La 8 va al final: primero hay que meter todas las bolas del equipo', 422);
+        }
+        return DB::transaction(function () use ($bola, $perdida, $req, $jornada, $esLaOcho, $equipo) {
+            // Se vuelve a leer bloqueada: si dos personas marcan la misma bola a la vez, la segunda ve el cambio
+            $bola = Bola::lockForUpdate()->findOrFail($bola->id);
+            if ($bola->perdida === $perdida) {
+                return $this->errorResponse($perdida ? 'Esa bola ya se marcó' : 'Esa bola ya está en la mesa', 422);
+            }
+            // La 8 pasa a ser del equipo que la metió. Si se corrige, vuelve a no ser de nadie.
+            $bola->update($esLaOcho ? ['perdida' => $perdida, 'equipo_id' => $equipo?->id] : ['perdida' => $perdida]);
+            HistorialBola::create([
+                'bola_id' => $bola->id,
+                'user_id' => $req->user()->id,
+                'perdida' => $perdida,
+            ]);
+            Bola::recontar($jornada);
+            if ($equipo) {
+                $jornada->terminar();
+            }
+            return $bola;
+        });
+    }
+
+    // Billar: todas las bolas de la jornada en orden, con su equipo, si se perdió y quién la marcó (lo más nuevo primero)
+    public function bolas(Request $req){
+        $jornada = Jornada::findOrFail($req->route('id'));
+        return Bola::where('jornada_id', $jornada->id)
+            ->with([
+                'historial' => fn ($q) => $q->orderByDesc('id'),
+                'historial.user:id,username',
+            ])
+            ->orderBy('numero')
+            ->get();
+    }
 }

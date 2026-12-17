@@ -11,7 +11,8 @@ class Juego extends Model
         "nombre",
         "descripcion",
         "disponible",
-        "tipo"
+        "tipo",
+        "modalidad"
     ];
     
 }
