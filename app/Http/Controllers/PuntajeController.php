@@ -87,20 +87,22 @@ class PuntajeController extends Controller
     }
 
     // Billar: marca una bola (perdida: true) o la devuelve a la mesa (perdida: false).
-    // Todos contra todos: el equipo de la bola la pierde. Bola 8: el equipo de la bola la metió.
+    // Todos contra todos: el equipo de la bola la pierde. Cuando solo un equipo conserva bolas, la partida termina y ese equipo gana.
+    // Bola 8: el equipo de la bola la metió. Mientras la mesa está abierta, quien mete la primera bola dice de qué equipo es,
+    // y con eso se reparten las lisas y las rayadas. La 8 va al final y quien la mete gana.
     // Marcar puede quien anota; devolverla es corregir, y eso solo lo hace quien organiza.
     public function marcarBola(Request $req){
         $bola = Bola::findOrFail($req->route('id'));
         $jornada = Jornada::findOrFail($bola->jornada_id);
         $datos = $req->validate([
             'perdida' => 'required|boolean',
-            // Bola 8: quien mete la 8 dice de qué equipo es
+            // Bola 8: quien mete la 8, o la primera bola con la mesa abierta, dice de qué equipo es
             'equipo_id' => 'nullable|integer',
         ]);
         $perdida = (bool) $datos['perdida'];
         $esLaOcho = $jornada->esBola8() && $bola->numero === Bola::OCHO;
-        // Meter la 8 termina la partida. Si se marcó por error, devolverla la abre otra vez.
-        $reabre = $jornada->estado === 'finalizada' && $esLaOcho && $bola->perdida && !$perdida;
+        // Una partida terminada solo se abre al corregir: devolver la 8 en bola 8, o cualquier bola en todos contra todos
+        $reabre = $jornada->estado === 'finalizada' && $bola->perdida && !$perdida && ($esLaOcho || !$jornada->esBola8());
         if ($jornada->estado !== 'en_juego' && !$reabre) {
             return $this->errorResponse('Solo se puede marcar mientras se juega', 422);
         }
@@ -110,12 +112,17 @@ class PuntajeController extends Controller
         if (!$perdida && !$req->user()->can('organizar', $jornada)) {
             return $this->errorResponse('Solo quien organiza puede corregir una bola', 403);
         }
-        // Bola 8: la 8 solo entra cuando el equipo ya metió todas las suyas, y ese equipo gana
-        $equipo = $esLaOcho && $perdida ? $jornada->equipos()->find($datos['equipo_id'] ?? null) : null;
-        if ($esLaOcho && $perdida && !$equipo) {
-            return $this->errorResponse('Falta decir qué equipo metió la 8', 422);
+        // Bola 8: hay que saber qué equipo la metió si es la 8 o si todavía no hay grupos
+        $abierta = $jornada->esBola8() && !$esLaOcho && $bola->equipo_id === null;
+        $equipo = null;
+        if ($perdida && ($esLaOcho || $abierta)) {
+            $equipo = $jornada->equipos()->find($datos['equipo_id'] ?? null);
+            if (!$equipo) {
+                return $this->errorResponse($esLaOcho ? 'Falta decir qué equipo metió la 8' : 'Falta decir qué equipo metió la bola', 422);
+            }
         }
-        if ($equipo?->bolas()->where('perdida', false)->exists()) {
+        // La 8 solo entra cuando el equipo ya tiene grupo y metió todas sus bolas
+        if ($esLaOcho && $perdida && (Bola::mesaAbierta($jornada) || $equipo->bolas()->where('perdida', false)->exists())) {
             return $this->errorResponse('La 8 va al final: primero hay que meter todas las bolas del equipo', 422);
         }
         return DB::transaction(function () use ($bola, $perdida, $req, $jornada, $esLaOcho, $equipo, $reabre) {
@@ -124,6 +131,10 @@ class PuntajeController extends Controller
             if ($bola->perdida === $perdida) {
                 return $this->errorResponse($perdida ? 'Esa bola ya se marcó' : 'Esa bola ya está en la mesa', 422);
             }
+            // Bola 8 con la mesa abierta: esta primera bola decide quién tiene las lisas y quién las rayadas
+            if (!$esLaOcho && $equipo && Bola::mesaAbierta($jornada)) {
+                Bola::darGrupos($jornada, $equipo, $bola->numero);
+            }
             // La 8 pasa a ser del equipo que la metió. Si se corrige, vuelve a no ser de nadie.
             $bola->update($esLaOcho ? ['perdida' => $perdida, 'equipo_id' => $equipo?->id] : ['perdida' => $perdida]);
             HistorialBola::create([
@@ -131,14 +142,19 @@ class PuntajeController extends Controller
                 'user_id' => $req->user()->id,
                 'perdida' => $perdida,
             ]);
+            if ($jornada->esBola8() && !$esLaOcho && !$perdida) {
+                Bola::abrirMesaSiNoHayMetidas($jornada);
+            }
             if ($reabre) {
                 $jornada->reabrir();
             }
             Bola::recontar($jornada);
-            if ($equipo) {
+            $ganaConLaOcho = $esLaOcho && $equipo;
+            $quedaUnEquipo = !$jornada->esBola8() && Bola::equiposConBolas($jornada) <= 1;
+            if ($jornada->estado === 'en_juego' && ($ganaConLaOcho || $quedaUnEquipo)) {
                 $jornada->terminar();
             }
-            return $bola;
+            return $bola->fresh();
         });
     }
 

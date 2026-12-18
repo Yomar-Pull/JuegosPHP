@@ -20,16 +20,13 @@ class Bola extends Model
 
     // Todos contra todos: da a cada equipo un rango seguido de bolas (1-5, 6-10, ...).
     // Si no se pueden repartir parejo, las que sobran se excluyen o se dan una a cada uno de los primeros equipos.
-    // Bola 8: el primer equipo tiene las lisas (1-7), el segundo las rayadas (9-15) y la 8 no es de nadie.
+    // Bola 8: la mesa empieza abierta, las 15 bolas sin dueño. Los grupos se deciden con la primera bola que entra (ver darGrupos).
     public static function repartir(Jornada $jornada){
         $equipos = $jornada->equipos()->orderBy('id')->get();
         if ($jornada->esBola8()) {
-            foreach ([range(1, 7), range(9, 15)] as $i => $numeros) {
-                foreach ($numeros as $numero) {
-                    self::create(['jornada_id' => $jornada->id, 'equipo_id' => $equipos[$i]->id, 'numero' => $numero]);
-                }
+            foreach (range(1, self::TOTAL) as $numero) {
+                self::create(['jornada_id' => $jornada->id, 'equipo_id' => null, 'numero' => $numero]);
             }
-            self::create(['jornada_id' => $jornada->id, 'equipo_id' => null, 'numero' => self::OCHO]);
             self::recontar($jornada);
             return;
         }
@@ -47,6 +44,33 @@ class Bola extends Model
             }
         }
         self::recontar($jornada);
+    }
+
+    // Bola 8: la mesa sigue abierta mientras ninguna bola (fuera de la 8) tiene dueño
+    public static function mesaAbierta(Jornada $jornada): bool{
+        return !self::where('jornada_id', $jornada->id)->where('numero', '!=', self::OCHO)->whereNotNull('equipo_id')->exists();
+    }
+
+    // Bola 8: el equipo que metió la primera bola se queda con su grupo (lisas 1-7 o rayadas 9-15) y el otro equipo con el otro.
+    public static function darGrupos(Jornada $jornada, Equipo $equipo, int $numero){
+        $otro = $jornada->equipos()->where('id', '!=', $equipo->id)->first();
+        [$lisas, $rayadas] = $numero < self::OCHO ? [$equipo, $otro] : [$otro, $equipo];
+        self::where('jornada_id', $jornada->id)->whereBetween('numero', [1, 7])->update(['equipo_id' => $lisas->id]);
+        self::where('jornada_id', $jornada->id)->whereBetween('numero', [9, 15])->update(['equipo_id' => $rayadas->id]);
+    }
+
+    // Bola 8: si se corrigieron todas las bolas metidas, la mesa vuelve a quedar abierta (sin grupos)
+    public static function abrirMesaSiNoHayMetidas(Jornada $jornada){
+        $bolas = self::where('jornada_id', $jornada->id)->where('numero', '!=', self::OCHO);
+        if (!(clone $bolas)->where('perdida', true)->exists()) {
+            $bolas->update(['equipo_id' => null]);
+        }
+    }
+
+    // Todos contra todos: cuántos equipos todavía tienen al menos una bola en la mesa
+    public static function equiposConBolas(Jornada $jornada): int{
+        return self::where('jornada_id', $jornada->id)->where('perdida', false)->whereNotNull('equipo_id')
+            ->distinct()->count('equipo_id');
     }
 
     // Pone en el puntaje de cada equipo cómo va. Todos contra todos: las bolas que le quedan.

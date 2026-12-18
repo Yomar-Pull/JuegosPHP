@@ -8,7 +8,7 @@ use App\Models\Resultado;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Billar: reparto de bolas, marcar bolas y bola 8 (Bola y PuntajeController::marcarBola)
+// Billar: reparto de bolas, marcar bolas, fin de todos contra todos y bola 8 (mesa abierta) (Bola y PuntajeController::marcarBola)
 class BillarTest extends TestCase
 {
     use RefreshDatabase;
@@ -69,19 +69,87 @@ class BillarTest extends TestCase
         $this->assertDatabaseCount('historial_bolas', 2);
     }
 
+    public function test_todos_contra_todos_termina_cuando_queda_un_equipo(): void
+    {
+        $jornada = $this->billar(3);
+        $this->iniciar($jornada);
+        [$uno, $dos, $tres] = $jornada->equipos()->orderBy('id')->get();
+        foreach ($dos->bolas()->get() as $bola) {
+            $this->marcar($bola, true)->assertOk();
+        }
+        $this->assertSame('en_juego', $jornada->fresh()->estado);
+
+        foreach ($tres->bolas()->get() as $bola) {
+            $this->marcar($bola, true)->assertOk();
+        }
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+        $this->assertDatabaseHas('resultados', ['jornada_id' => $jornada->id, 'equipo_ganador_id' => $uno->id]);
+        // Ya no se marcan bolas del ganador
+        $this->marcar($uno->bolas()->first(), true)->assertStatus(422);
+    }
+
+    public function test_todos_contra_todos_corregir_una_bola_abre_otra_vez(): void
+    {
+        $jornada = $this->billar(2);
+        $this->iniciar($jornada);
+        [$uno, $dos] = $jornada->equipos()->orderBy('id')->get();
+        foreach ($dos->bolas()->get() as $bola) {
+            $this->marcar($bola, true)->assertOk();
+        }
+        $this->assertSame('finalizada', $jornada->fresh()->estado);
+
+        // Quien juega no corrige; quien organiza devuelve una bola y el equipo vuelve a jugar
+        $bola = $dos->bolas()->first();
+        $this->actingAs($this->usuario())->patchJson("/api/bolas/{$bola->id}", ['perdida' => false])->assertForbidden();
+        $this->marcar($bola, false)->assertOk();
+        $this->assertSame('en_juego', $jornada->fresh()->estado);
+        $this->assertDatabaseMissing('resultados', ['jornada_id' => $jornada->id]);
+        $this->assertEquals(1, $dos->puntaje()->first()->valor);
+
+        // Si la vuelve a perder, termina otra vez con un solo resultado
+        $this->marcar($bola, true)->assertOk();
+        $this->assertSame([$uno->id], Resultado::where('jornada_id', $jornada->id)->pluck('equipo_ganador_id')->all());
+    }
+
+    public function test_bola_8_empieza_con_la_mesa_abierta_y_la_primera_bola_decide_los_grupos(): void
+    {
+        $jornada = $this->billar(2, ['modo_billar' => 'bola8']);
+        $this->iniciar($jornada);
+        [$a, $b] = $jornada->equipos()->orderBy('id')->get();
+        $this->assertSame(15, Bola::where('jornada_id', $jornada->id)->whereNull('equipo_id')->count());
+        $tres = Bola::where('jornada_id', $jornada->id)->where('numero', 3)->first();
+        $ocho = Bola::where('jornada_id', $jornada->id)->where('numero', 8)->first();
+
+        $this->marcar($tres, true)->assertStatus(422)->assertJsonPath('message', 'Falta decir qué equipo metió la bola');
+        // Con la mesa abierta la 8 no entra
+        $this->marcar($ocho, true, $a->id)->assertStatus(422);
+
+        // El segundo equipo mete la 3: se queda con las lisas y el primero con las rayadas
+        $this->marcar($tres, true, $b->id)->assertOk();
+        $this->assertSame(range(1, 7), $b->bolas()->orderBy('numero')->pluck('numero')->all());
+        $this->assertSame(range(9, 15), $a->bolas()->orderBy('numero')->pluck('numero')->all());
+        $this->assertNull($ocho->fresh()->equipo_id);
+        $this->assertEquals(1, $b->puntaje()->first()->valor);
+
+        // Si quien organiza la devuelve y no queda ninguna metida, la mesa se abre otra vez
+        $this->marcar($tres, false)->assertOk();
+        $this->assertSame(15, Bola::where('jornada_id', $jornada->id)->whereNull('equipo_id')->count());
+        $this->marcar($tres, true, $a->id)->assertOk();
+        $this->assertSame(range(1, 7), $a->bolas()->orderBy('numero')->pluck('numero')->all());
+    }
+
     public function test_bola_8_la_8_va_al_final_y_quien_la_mete_gana(): void
     {
         $jornada = $this->billar(2, ['modo_billar' => 'bola8']);
         $this->iniciar($jornada);
         [$lisas, $rayadas] = $jornada->equipos()->orderBy('id')->get();
         $ocho = Bola::where('jornada_id', $jornada->id)->where('numero', 8)->first();
-        $this->assertNull($ocho->equipo_id);
-        $this->assertSame(range(1, 7), $lisas->bolas()->orderBy('numero')->pluck('numero')->all());
+        $this->marcar(Bola::where('jornada_id', $jornada->id)->where('numero', 1)->first(), true, $lisas->id)->assertOk();
 
         $this->marcar($ocho, true)->assertStatus(422)->assertJsonPath('message', 'Falta decir qué equipo metió la 8');
         $this->marcar($ocho, true, $lisas->id)->assertStatus(422);
 
-        foreach ($lisas->bolas()->get() as $bola) {
+        foreach ($lisas->bolas()->where('perdida', false)->get() as $bola) {
             $this->marcar($bola, true)->assertOk();
         }
         $this->marcar($ocho, true, $lisas->id)->assertOk();
@@ -98,7 +166,8 @@ class BillarTest extends TestCase
         $this->iniciar($jornada);
         [$lisas, $rayadas] = $jornada->equipos()->orderBy('id')->get();
         $ocho = Bola::where('jornada_id', $jornada->id)->where('numero', 8)->first();
-        foreach ([...$lisas->bolas()->get(), ...$rayadas->bolas()->get()] as $bola) {
+        $this->marcar(Bola::where('jornada_id', $jornada->id)->where('numero', 1)->first(), true, $lisas->id)->assertOk();
+        foreach ([...$lisas->bolas()->where('perdida', false)->get(), ...$rayadas->bolas()->get()] as $bola) {
             $this->marcar($bola, true)->assertOk();
         }
         $this->marcar($ocho, true, $lisas->id)->assertOk();
