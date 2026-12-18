@@ -57,14 +57,15 @@ class JornadaController extends Controller
     }
 
     public function crearJornada(CrearJornadaRequest $req){
-        $datos = $req->validated();
+        $datos = $req->safe()->only(['nombre', 'metodo_seleccion']);
         $datos['codigo_acceso'] = Str::upper(Str::random(6));
         $JornadaCreada= Jornada::create($datos);
 
-        //Al crear jornada el que crea es organizador de la jornada
+        //Al crear jornada el que crea es organizador de la jornada, con el nombre y el oso que eligió
         $user =$req->user();
         $participante = Participante::create([
-            'nombre' => $user->username,
+            'nombre' => trim($req->validated('apodo') ?? '') ?: $user->username,
+            'personaje' => $req->validated('personaje') ?? 'normal',
             'user_id' => $user->id,
         ]);
         Inscripcion::create([

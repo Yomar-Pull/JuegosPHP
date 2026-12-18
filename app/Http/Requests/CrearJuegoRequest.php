@@ -2,6 +2,13 @@
 namespace App\Http\Requests;
 
 class CrearJuegoRequest extends ApiFormRequest{
+    protected string $sinPermiso = 'Solo el admin de la plataforma puede crear juegos';
+
+    // El catálogo es de toda la plataforma: solo el admin agrega juegos.
+    // Se revisa antes de validar, así quien no es admin no ve errores del formulario.
+    public function authorize(): bool{
+        return (bool) $this->user()?->es_admin;
+    }
     public function rules():array{
         return[
             'nombre' => 'required|string|max:255|unique:juegos,nombre',

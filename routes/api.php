@@ -14,9 +14,11 @@ use App\Http\Controllers\PartidoController;
 
 Route::prefix('juegos')->controller(JuegoController::class)->group(function(){
     Route::get ('/', 'listarJuegos');
-    Route::post ('/', 'crearJuego');
+    Route::post ('/', 'crearJuego')->middleware('auth:sanctum');
     Route::get ('/{id}', 'verJuego');
-    Route::patch ('/{id}/disponible', 'cambiarDisponible');
+    Route::patch ('/{id}/disponible', 'cambiarDisponible')->middleware('auth:sanctum');
+    Route::put ('/{id}', 'editarJuego')->middleware('auth:sanctum');
+    Route::delete ('/{id}', 'eliminarJuego')->middleware('auth:sanctum');
 });
 
 Route::prefix('jornadas')->controller(JornadaController::class)->group(function(){

@@ -11,6 +11,14 @@ abstract class ApiFormRequest extends FormRequest
 {
     use ApiResponse;
 
+    // El mensaje cuando authorize() dice que no. Cada request puede poner el suyo.
+    protected string $sinPermiso = 'No tienes permiso para hacer esto';
+
+    protected function failedAuthorization()
+    {
+        throw new HttpResponseException($this->errorResponse($this->sinPermiso, 403));
+    }
+
     protected function failedValidation(Validator $validator)
     {
         throw new HttpResponseException(

@@ -5,7 +5,7 @@ class UnirseParticipanteRequest extends ApiFormRequest{
     public function rules():array{
         return[
             'nombre' => 'required|string|max:255',
-            'personaje' => 'sometimes|required|in:normal,gorra,lentes,corona,audifonos,bandana',
+            'personaje' => 'sometimes|required|in:normal,gorra,lentes,corona,audifonos,bandana,koala,pandarojo,peluche,negro',
         ];
     }
     public function messages()

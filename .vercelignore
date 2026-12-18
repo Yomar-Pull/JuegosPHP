@@ -1,0 +1,8 @@
+# Lo que no se sube a Vercel: secretos, la base de la compu y lo que se instala en el Docker
+.git
+.env
+.env.*
+!.env.example
+database/database.sqlite
+vendor
+node_modules

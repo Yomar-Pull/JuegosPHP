@@ -72,6 +72,10 @@ El sistema calcula el resultado, anuncia al ganador y guarda el historial.
 
 Reglas de juego
 
+Catálogo de juegos
+Solo el admin de la plataforma crea juegos y los oculta o muestra. Ocultar un juego vale para todas las jornadas.
+Los demás usuarios ven solo los juegos disponibles.
+
 Selección del juego
 Por votación: cada participante vota una vez mientras la votación está abierta. Al contar los votos se elige el juego más votado (si hay empate, uno al azar) y la votación se cierra.
 El organizador puede abrir o cerrar la votación. Al abrirla otra vez, los votos que ya había se conservan.
